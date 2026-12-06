@@ -1,0 +1,150 @@
+"""查詢範本測試,資料來自 fixtures/sample.db(2026-09-04~2026-12-04,21 檔股票)。
+
+期望值都用手寫 SQL 對照 market-bot 的 market.db 確認過。
+"""
+
+import sqlite3
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from market_agent import queries as q
+
+DB = Path(__file__).resolve().parent.parent / "fixtures" / "sample.db"
+
+
+@pytest.fixture(scope="module")
+def conn():
+    c = q.connect(str(DB))
+    yield c
+    c.close()
+
+
+def test_connection_is_read_only(conn):
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        conn.execute("DELETE FROM inst_stock")
+
+
+# --- find_stock ---
+
+def test_find_stock_by_name_and_code(conn):
+    assert q.find_stock(conn, "台積")["rows"] == [{"code": "2330", "name": "台積電", "market": "上市"}]
+    assert q.find_stock(conn, "6182")["rows"][0]["market"] == "上櫃"
+
+
+def test_find_stock_not_found(conn):
+    r = q.find_stock(conn, "不存在的公司")
+    assert r["rows"] == [] and r["note"].startswith("查無資料")
+
+
+# --- stock_institutional ---
+
+def test_stock_institutional_listed(conn):
+    r = q.stock_institutional(conn, "2330", 3)
+    assert r["market"] == "上市" and r["unit"] == "張"
+    assert [x["date"] for x in r["rows"]] == ["2026-12-02", "2026-12-03", "2026-12-04"]
+    assert r["rows"][-1]["外資"] == -6848          # -6,848,xxx 股
+    assert r["sum"]["外資"] == -1331             # 6,172,426 - 655,827 - 6,848,017 股
+
+
+def test_stock_institutional_otc(conn):
+    r = q.stock_institutional(conn, "6182", 2)
+    assert r["market"] == "上櫃" and r["source"] == "inst_otc_stock"
+
+
+@pytest.mark.parametrize("code,days", [("abc", 5), ("2330; DROP", 5), ("2330", 0), ("2330", 61)])
+def test_stock_institutional_rejects_bad_input(conn, code, days):
+    with pytest.raises(ValidationError):
+        q.stock_institutional(conn, code, days)
+
+
+def test_stock_institutional_unknown_code(conn):
+    r = q.stock_institutional(conn, "9999", 3)
+    assert r["rows"] == [] and "9999" in r["note"]
+
+
+# --- stock_margin ---
+
+def test_stock_margin(conn):
+    r = q.stock_margin(conn, "2330", 2)
+    last = r["rows"][-1]
+    assert last["date"] == "2026-12-04"
+    assert (last["融資餘額"], last["融資增減"]) == (26601, 186)
+    assert r["unit"]["借券賣出"] == "股"
+
+
+# --- top_institutional ---
+
+def test_top_institutional_non_trading_day_uses_previous(conn):
+    # 2026-12-06 是週日,應改用 12-04
+    r = q.top_institutional(conn, "外資", "賣", 3, "2026-12-06")
+    assert r["data_dates"] == ["2026-12-04"] and r["requested_date"] == "2026-12-06"
+    assert [x["code"] for x in r["rows"]] == ["2330", "2454", "2308"]
+    assert all(x["估算金額_億元"] < 0 for x in r["rows"])
+
+
+def test_top_institutional_buy_side_sorted(conn):
+    amounts = [x["估算金額_億元"] for x in q.top_institutional(conn, "投信", "買", 5)["rows"]]
+    assert amounts == sorted(amounts, reverse=True) and all(a > 0 for a in amounts)
+
+
+def test_top_institutional_rejects_unknown_investor(conn):
+    with pytest.raises(ValidationError):
+        q.top_institutional(conn, "散戶")
+
+
+def test_top_institutional_before_data_range(conn):
+    r = q.top_institutional(conn, date="2020-01-01")
+    assert r["rows"] == [] and r["note"].startswith("查無資料")
+
+
+# --- market_summary ---
+
+def test_market_summary(conn):
+    r = q.market_summary(conn, "2026-12-04")
+    assert r["加權指數"]["收盤"] == 40963.46
+    assert r["上市法人_億元"]["外資"] == -412.18
+    assert r["融資融券"]["融資金額_億元"] == 4369.81   # 仟元 → 億元
+    assert "note" not in r
+
+
+def test_market_summary_bad_date_format(conn):
+    with pytest.raises(ValidationError):
+        q.market_summary(conn, "2026/12/04")
+
+
+# --- etf_holding_changes ---
+
+def test_etf_holding_changes(conn):
+    r = q.etf_holding_changes(conn, "00981A", "2026-12-04", 3)
+    assert r["data_dates"] == ["2026-12-03", "2026-12-04"]
+    assert [x["code"] for x in r["新增"]] == ["2301"]
+    assert r["加碼前幾名"][0] == {"code": "3711", "name": "日月光投控", "單位": "張", "增減": 1856, "權重": 5.53}
+    assert all(x["增減"] < 0 for x in r["減碼前幾名"])
+
+
+def test_etf_holding_changes_first_day_has_nothing_to_compare(conn):
+    first = conn.execute("SELECT MIN(data_date) FROM holding WHERE etf = '00981A'").fetchone()[0]
+    r = q.etf_holding_changes(conn, "00981A", first)
+    assert r["rows"] == [] and "可比較" in r["note"]
+
+
+def test_etf_holding_changes_rejects_unknown_etf(conn):
+    with pytest.raises(ValidationError):
+        q.etf_holding_changes(conn, "0050")
+
+
+# --- etf_holders ---
+
+def test_etf_holders(conn):
+    r = q.etf_holders(conn, "2330")
+    assert r["name"] == "台積電"
+    weights = [x["權重%"] for x in r["rows"]]
+    assert weights == sorted(weights, reverse=True)
+    row = next(x for x in r["rows"] if x["etf"] == "00981A")
+    assert (row["data_date"], row["數量"], row["權重%"]) == ("2026-12-04", 20216, 15.92)
+
+
+def test_etf_holders_none(conn):
+    assert q.etf_holders(conn, "9999")["rows"] == []

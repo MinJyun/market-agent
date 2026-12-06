@@ -1,0 +1,164 @@
+"""MCP client:讓本機模型(Ollama)透過 MCP 工具回答台股籌碼問題。
+
+用法:
+    uv run market-agent "台積電近 5 日外資買賣超?"   # 問一題
+    uv run market-agent                               # 對話模式,可連續發問,輸入空行離開
+
+Ollama 沒在跑就自己啟動,離開時只關掉自己啟動的那個。
+對話模式下模型一直留在記憶體,只有第一題要等載入(實測約 5 秒)。
+每題寫一行 JSONL 到 logs/ask-YYYY-MM-DD.jsonl。
+"""
+
+import argparse
+import asyncio
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+import ollama
+from mcp import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
+
+ROOT = Path(__file__).resolve().parents[2]
+OLLAMA_URL = "http://localhost:11434"
+MAX_TOOL_ROUNDS = 5
+
+SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
+規則:
+1. 數字只能來自工具回傳,不可自行推測或補數字。
+2. 回答要寫出資料日期(data_dates)與單位(張、股、億元)。資料日期和使用者問的日期不同時,要說明。
+3. 使用者給的是股票名稱而不是代號時,先用 find_stock 查代號。
+4. 工具回傳 rows 為空時,依 note 告訴使用者查無資料。
+5. 問題超出工具範圍(例如股價預測、個股新聞),直接說目前不支援。
+6. 用繁體中文,簡潔回答。"""
+
+
+def ollama_running() -> bool:
+    try:
+        urllib.request.urlopen(f"{OLLAMA_URL}/api/version", timeout=1)
+        return True
+    except OSError:
+        return False
+
+
+def start_ollama() -> subprocess.Popen | None:
+    """沒在跑才啟動;回傳自己啟動的 process,已在跑則回傳 None。"""
+    if ollama_running():
+        return None
+    proc = subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        if ollama_running():
+            return proc
+        time.sleep(0.2)
+    proc.terminate()
+    sys.exit("Ollama 啟動失敗(10 秒內沒有回應)")
+
+
+def to_ollama_tools(tools) -> list[dict]:
+    return [{"type": "function",
+             "function": {"name": t.name, "description": t.description or "", "parameters": t.input_schema}}
+            for t in tools]
+
+
+def tool_text(result) -> str:
+    text = "".join(c.text for c in result.content if getattr(c, "type", "") == "text")
+    return f"工具錯誤:{text}" if result.is_error else text
+
+
+async def answer(session: ClientSession, client: ollama.Client, model: str, tools: list[dict],
+                 question: str, verbose: bool = True) -> dict:
+    """回答一題,回傳完整紀錄(也是寫進 JSONL 的內容)。"""
+    started = time.perf_counter()
+    messages = [{"role": "system", "content": SYSTEM_PROMPT.format(today=dt.date.today().isoformat())},
+                {"role": "user", "content": question}]
+    record = {"time": dt.datetime.now().isoformat(timespec="seconds"), "model": model, "question": question,
+              "tool_calls": [], "llm_calls": [], "answer": None, "stopped": None}
+
+    for _ in range(MAX_TOOL_ROUNDS + 1):
+        resp = client.chat(model=model, messages=messages, tools=tools, think=False)
+        record["llm_calls"].append({"prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count,
+                                    "seconds": round((resp.total_duration or 0) / 1e9, 2)})
+        messages.append(resp.message)
+        if not resp.message.tool_calls:
+            record["answer"] = resp.message.content
+            break
+        if len(record["tool_calls"]) >= MAX_TOOL_ROUNDS:
+            record["stopped"] = f"工具呼叫超過 {MAX_TOOL_ROUNDS} 次"
+            break
+        for call in resp.message.tool_calls:
+            name, args = call.function.name, dict(call.function.arguments)
+            t0 = time.perf_counter()
+            result = await session.call_tool(name, args)
+            text = tool_text(result)
+            seconds = round(time.perf_counter() - t0, 3)
+            rows = len(json.loads(text).get("rows", [])) if not result.is_error else None
+            record["tool_calls"].append({"name": name, "args": args, "seconds": seconds,
+                                         "is_error": bool(result.is_error), "rows": rows})
+            if verbose:
+                flag = "✗" if result.is_error else "→"
+                print(f"  🔧 {name}({json.dumps(args, ensure_ascii=False)}) {flag} {seconds}s", flush=True)
+            messages.append({"role": "tool", "tool_name": name, "content": text})
+
+    if record["answer"] is None and record["stopped"] is None:
+        record["stopped"] = "沒有產生最終回答"
+    record["seconds"] = round(time.perf_counter() - started, 2)
+    return record
+
+
+def write_log(record: dict) -> None:
+    log_dir = ROOT / "logs"
+    log_dir.mkdir(exist_ok=True)
+    with open(log_dir / f"ask-{dt.date.today().isoformat()}.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
+async def run(questions: list[str] | None, model: str, db: str) -> None:
+    params = StdioServerParameters(command=sys.executable, args=["-m", "market_agent.server"],
+                                   env={"MARKET_DB": db})
+    client = ollama.Client(host=OLLAMA_URL)
+    async with stdio_client(params, errlog=open(os.devnull, "w")) as (read, write):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            tools = to_ollama_tools((await session.list_tools()).tools)
+
+            async def one(question: str) -> None:
+                record = await answer(session, client, model, tools, question)
+                write_log(record)
+                print(record["answer"] or f"(停止:{record['stopped']})")
+                llm_s = sum(c["seconds"] for c in record["llm_calls"])
+                print(f"  [{record['seconds']}s,模型 {llm_s:.1f}s,工具 {len(record['tool_calls'])} 次]\n")
+
+            if questions:
+                for question in questions:
+                    await one(question)
+                return
+            print(f"market-agent(模型 {model},資料 {db})。輸入問題,空行離開。")
+            while question := (await asyncio.to_thread(input, "> ")).strip():
+                await one(question)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="用自然語言查台股籌碼資料")
+    parser.add_argument("question", nargs="*", help="問題;不填則進入對話模式")
+    parser.add_argument("--model", default=os.environ.get("MARKET_AGENT_MODEL", "qwen3:8b"))
+    parser.add_argument("--db", default=os.environ.get("MARKET_DB", str(ROOT / "fixtures" / "sample.db")))
+    args = parser.parse_args()
+
+    proc = start_ollama()
+    try:
+        asyncio.run(run([" ".join(args.question)] if args.question else None, args.model, args.db))
+    except (KeyboardInterrupt, EOFError):
+        pass
+    finally:
+        if proc:
+            proc.terminate()
+            proc.wait()
+
+
+if __name__ == "__main__":
+    main()
