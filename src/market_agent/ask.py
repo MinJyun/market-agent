@@ -32,8 +32,9 @@ SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
 規則:
 1. 數字只能來自工具回傳,不可自行推測或補數字。
 2. 回答要寫出資料日期(data_dates)與單位(張、股、億元)。資料日期和使用者問的日期不同時,要說明。
-3. 使用者給的是股票名稱而不是代號時,先用 find_stock 查代號。
+3. 個股工具的 stock 參數直接填使用者說的名稱或代號(例如「鴻海」),不要自己換成代號。
 4. 工具回傳 rows 為空時,依 note 告訴使用者查無資料。
+   工具回傳有「摘要」欄位時,以摘要為準轉述。
 5. 問題超出工具範圍(例如股價預測、個股新聞),直接說目前不支援。
 6. 用繁體中文,簡潔回答。"""
 
@@ -50,7 +51,9 @@ def start_ollama() -> subprocess.Popen | None:
     """沒在跑才啟動;回傳自己啟動的 process,已在跑則回傳 None。"""
     if ollama_running():
         return None
-    proc = subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Homebrew 建議的設定:flash attention 與 8-bit KV cache,省記憶體
+    env = os.environ | {"OLLAMA_FLASH_ATTENTION": "1", "OLLAMA_KV_CACHE_TYPE": "q8_0"}
+    proc = subprocess.Popen(["ollama", "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     for _ in range(50):
         if ollama_running():
             return proc

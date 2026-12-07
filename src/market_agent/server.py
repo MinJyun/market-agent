@@ -37,13 +37,13 @@ def find_stock(query: str) -> dict:
 
 
 @mcp.tool(description=q.stock_institutional.__doc__)
-def stock_institutional(code: q.Code, days: q.Days = 5) -> dict:
-    return q.stock_institutional(conn(), code, days)
+def stock_institutional(stock: q.Stock, days: q.Days = 5) -> dict:
+    return q.stock_institutional(conn(), stock, days)
 
 
 @mcp.tool(description=q.stock_margin.__doc__)
-def stock_margin(code: q.Code, days: q.Days = 5) -> dict:
-    return q.stock_margin(conn(), code, days)
+def stock_margin(stock: q.Stock, days: q.Days = 5) -> dict:
+    return q.stock_margin(conn(), stock, days)
 
 
 @mcp.tool(description=q.top_institutional.__doc__)
@@ -63,8 +63,8 @@ def etf_holding_changes(etf: q.Etf, date: q.Date = None, n: int = 10) -> dict:
 
 
 @mcp.tool(description=q.etf_holders.__doc__)
-def etf_holders(code: q.Code, date: q.Date = None) -> dict:
-    return q.etf_holders(conn(), code, date)
+def etf_holders(stock: q.Stock, date: q.Date = None) -> dict:
+    return q.etf_holders(conn(), stock, date)
 
 
 def main() -> None:

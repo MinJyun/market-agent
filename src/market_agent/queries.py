@@ -6,12 +6,14 @@
 - 回傳都帶 unit 與 source;查無資料時 rows 為空並附 note 說明原因。
 """
 
+import re
 import sqlite3
 from typing import Annotated, Literal
 
 from pydantic import Field, validate_call
 
-Code = Annotated[str, Field(pattern=r"^[0-9]{4,6}[A-Z]?$", description="股票代號,如 2330")]
+CODE_RE = re.compile(r"^[0-9]{4,6}[A-Z]?$")
+Stock = Annotated[str, Field(min_length=1, max_length=20, description="股票名稱或代號,如 台積電 或 2330")]
 Days = Annotated[int, Field(ge=1, le=60, description="往回幾個交易日,1–60")]
 Date = Annotated[str | None, Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="YYYY-MM-DD;不填則用最新資料日")]
 Investor = Literal["外資", "投信", "自營", "合計"]
@@ -47,19 +49,34 @@ def _resolve_date(conn, table: str, date: str | None, where: str = "", params: t
     return conn.execute(sql, (date or "9999-12-31", *params)).fetchone()[0]
 
 
-def _market_of(conn, code: str) -> tuple[str, str] | None:
-    """判斷上市或上櫃,回傳 (市場, 名稱)。看最近 20 個交易日有沒有出現過。"""
+def _resolve_stock(conn, stock: str) -> tuple[str, str, str] | dict:
+    """名稱或代號 → (代號, 市場, 名稱),在程式裡確定,不讓模型猜代號。
+
+    只看最近 20 個交易日有法人進出的股票。名稱完全相符優先;部分相符且不只一檔時
+    不自行挑選,回傳候選清單讓使用者確認。
+    """
+    stock = stock.strip()
+    candidates: dict[str, tuple[str, str, str]] = {}
     for market, tables in MARKET_TABLES.items():
-        row = conn.execute(
-            f"SELECT name FROM {tables['inst']} WHERE code = ? AND data_date >= "
-            f"(SELECT data_date FROM {tables['inst']} GROUP BY data_date ORDER BY data_date DESC LIMIT 1 OFFSET 19)"
-            " ORDER BY data_date DESC LIMIT 1", (code,)).fetchone()
-        if row is None:  # 資料不足 20 日時改查全部
-            row = conn.execute(f"SELECT name FROM {tables['inst']} WHERE code = ? ORDER BY data_date DESC LIMIT 1",
-                               (code,)).fetchone()
-        if row:
-            return market, row["name"]
-    return None
+        table = tables["inst"]
+        recent = (f"data_date >= COALESCE((SELECT data_date FROM {table} GROUP BY data_date"
+                  " ORDER BY data_date DESC LIMIT 1 OFFSET 19), '')")
+        if CODE_RE.match(stock):
+            sql, params = f"SELECT code, name FROM {table} WHERE {recent} AND code = ? ORDER BY data_date DESC", (stock,)
+        else:
+            sql, params = (f"SELECT code, name FROM {table} WHERE {recent} AND name LIKE ? ORDER BY data_date DESC",
+                           (f"%{stock}%",))
+        for r in conn.execute(sql, params):
+            candidates.setdefault(r["code"], (r["code"], market, r["name"]))
+    exact = [c for c in candidates.values() if stock in (c[0], c[2])]
+    if exact:
+        return exact[0]
+    if len(candidates) == 1:
+        return next(iter(candidates.values()))
+    if not candidates:
+        return _empty(f"最近 20 個交易日的上市、上櫃法人資料中找不到「{stock}」")
+    names = "、".join(f"{c[2]}({c[0]})" for c in list(candidates.values())[:8])
+    return _empty(f"「{stock}」符合不只一檔:{names},請指定代號", candidates=names)
 
 
 def _lots(shares: float | None) -> float | None:
@@ -89,12 +106,12 @@ def find_stock(conn, query: Annotated[str, Field(min_length=1, max_length=20, de
 
 
 @validate_call
-def stock_institutional(conn, code: Code, days: Days = 5) -> dict:
-    """個股近 N 個交易日的三大法人買賣超(張),正數為買超、負數為賣超。"""
-    found = _market_of(conn, code)
-    if not found:
-        return _empty(f"{code} 不在上市或上櫃的法人買賣超資料中")
-    market, name = found
+def stock_institutional(conn, stock: Stock, days: Days = 5) -> dict:
+    """個股近 N 個交易日的三大法人買賣超(張),正數為買超、負數為賣超。stock 可填名稱或代號。"""
+    found = _resolve_stock(conn, stock)
+    if isinstance(found, dict):
+        return found
+    code, market, name = found
     table = MARKET_TABLES[market]["inst"]
     raw = conn.execute(f"SELECT * FROM {table} WHERE code = ? ORDER BY data_date DESC LIMIT ?",
                        (code, days)).fetchall()[::-1]
@@ -107,12 +124,12 @@ def stock_institutional(conn, code: Code, days: Days = 5) -> dict:
 
 
 @validate_call
-def stock_margin(conn, code: Code, days: Days = 5) -> dict:
-    """個股近 N 個交易日的融資、融券餘額(張)與借券賣出餘額(股),含與前一日相比的增減。"""
-    found = _market_of(conn, code)
-    if not found:
-        return _empty(f"{code} 不在上市或上櫃資料中")
-    market, name = found
+def stock_margin(conn, stock: Stock, days: Days = 5) -> dict:
+    """個股近 N 個交易日的融資、融券餘額(張)與借券賣出餘額(股),含與前一日相比的增減。stock 可填名稱或代號。"""
+    found = _resolve_stock(conn, stock)
+    if isinstance(found, dict):
+        return found
+    code, market, name = found
     table = MARKET_TABLES[market]["margin"]
     rows = [{"date": r["data_date"],
              "融資餘額": r["fin_bal"], "融資增減": r["fin_bal"] - r["fin_prev"],
@@ -181,9 +198,29 @@ def _holding_units(r) -> dict:
     return {"數量": _lots(r["shares"]), "單位": "張"}
 
 
+def _changes_summary(etf, prev, day, increased, decreased, added, removed) -> str:
+    """由程式組出摘要,小模型只要轉述,不必自己從巢狀結構歸納。"""
+    def fmt(x, key="增減"):
+        return f"{x['name']}({x['code']}){x[key]:+,} {x['單位']}"
+
+    parts = [f"{etf} {ETF_NAMES[etf]}:{day} 與前一揭露日 {prev} 相比"]
+    for label, items in (("加碼", increased), ("減碼", decreased)):
+        top = "、".join(fmt(x) for x in items[:3])
+        parts.append(f"{label} {len(items)} 檔" + (f",最多為 {top}" if items else ""))
+    parts.append(f"新建倉 {len(added)} 檔" + (":" + "、".join(f"{x['name']}({x['code']}){x['數量']:,} {x['單位']}"
+                                                               for x in added) if added else ""))
+    parts.append(f"出清 {len(removed)} 檔" + (":" + "、".join(f"{x['name']}({x['code']})" for x in removed)
+                                              if removed else ""))
+    return ";".join(parts) + "。"
+
+
 @validate_call
 def etf_holding_changes(conn, etf: Etf, date: Date = None, n: Annotated[int, Field(ge=1, le=20)] = 10) -> dict:
-    """主動式 ETF 與前一個揭露日相比的持股變化:新增、出清,以及加碼與減碼最多的前 n 檔(依張數)。"""
+    """主動式 ETF 與前一個揭露日相比的持股變化。
+
+    分四類:加碼(原有持股、張數增加)、減碼(原有持股、張數減少)、新建倉(前一揭露日沒有的新持股,
+    不算加碼)、出清(本次揭露日已沒有)。加碼與減碼各列張數變化最大的前 n 檔。回答請以「摘要」為準。
+    """
     day = _resolve_date(conn, "holding", date, "etf = ?", (etf,))
     if day is None:
         return _empty(f"{etf} 在 {date} 之前沒有持股資料")
@@ -209,22 +246,30 @@ def etf_holding_changes(conn, etf: Etf, date: Date = None, n: Annotated[int, Fie
     changed.sort(key=lambda x: x["增減股數"])
     for x in changed:
         del x["增減股數"]
+    increased = [x for x in reversed(changed) if x["增減"] > 0]
+    decreased = [x for x in changed if x["增減"] < 0]
     funds = {r["data_date"]: r for r in conn.execute(
         "SELECT * FROM fund_day WHERE etf = ? AND data_date IN (?, ?)", (etf, prev, day))}
     units = None
     if day in funds and prev in funds and funds[day]["units"] and funds[prev]["units"]:
         units = {"流通單位數": funds[day]["units"], "較前日增減": funds[day]["units"] - funds[prev]["units"]}
     return {"etf": etf, "name": ETF_NAMES[etf], "data_dates": [prev, day], "requested_date": date,
-            "新增": added, "出清": removed,
-            "加碼前幾名": [x for x in reversed(changed) if x["增減"] > 0][:n],
-            "減碼前幾名": [x for x in changed if x["增減"] < 0][:n],
+            "摘要": _changes_summary(etf, prev, day, increased, decreased, added, removed),
+            "加碼": increased[:n], "減碼": decreased[:n], "新建倉": added, "出清": removed,
             "受益權單位": units, "source": "holding, fund_day",
             "note": "各投信揭露時間不同,data_dates 是這檔 ETF 實際比較的兩個揭露日;現金申贖不影響持股張數"}
 
 
 @validate_call
-def etf_holders(conn, code: Code, date: Date = None) -> dict:
-    """哪幾檔主動式 ETF 持有這檔股票、權重與張數。每檔 ETF 用它自己不晚於 date 的最新揭露日。"""
+def etf_holders(conn, stock: Stock, date: Date = None) -> dict:
+    """哪幾檔主動式 ETF 持有這檔股票、權重與張數。stock 可填名稱或代號。每檔 ETF 用它自己不晚於 date 的最新揭露日。"""
+    if CODE_RE.match(stock.strip()):
+        code = stock.strip()
+    else:
+        found = _resolve_stock(conn, stock)
+        if isinstance(found, dict):
+            return found
+        code = found[0]
     rows, stock_name = [], None
     for etf, name in ETF_NAMES.items():
         day = _resolve_date(conn, "holding", date, "etf = ?", (etf,))

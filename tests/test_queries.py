@@ -53,15 +53,26 @@ def test_stock_institutional_otc(conn):
     assert r["market"] == "上櫃" and r["source"] == "inst_otc_stock"
 
 
-@pytest.mark.parametrize("code,days", [("abc", 5), ("2330; DROP", 5), ("2330", 0), ("2330", 61)])
-def test_stock_institutional_rejects_bad_input(conn, code, days):
+@pytest.mark.parametrize("stock,days", [("", 5), ("2330", 0), ("2330", 61), ("x" * 21, 5)])
+def test_stock_institutional_rejects_bad_input(conn, stock, days):
     with pytest.raises(ValidationError):
-        q.stock_institutional(conn, code, days)
+        q.stock_institutional(conn, stock, days)
 
 
-def test_stock_institutional_unknown_code(conn):
-    r = q.stock_institutional(conn, "9999", 3)
-    assert r["rows"] == [] and "9999" in r["note"]
+@pytest.mark.parametrize("stock,code", [("鴻海", "2317"), ("台積", "2330"), ("2330", "2330"), (" 合晶 ", "6182")])
+def test_stock_accepts_name_or_code(conn, stock, code):
+    assert q.stock_institutional(conn, stock, 1)["code"] == code
+
+
+def test_stock_ambiguous_name_lists_candidates(conn):
+    r = q.stock_institutional(conn, "電", 1)
+    assert r["rows"] == [] and "不只一檔" in r["note"] and "台積電(2330)" in r["candidates"]
+
+
+@pytest.mark.parametrize("stock", ["9999", "abc", "2330'; DROP TABLE inst_stock; --"[:20]])
+def test_stock_institutional_unknown_stock(conn, stock):
+    r = q.stock_institutional(conn, stock, 3)
+    assert r["rows"] == [] and r["note"].startswith("查無資料")
 
 
 # --- stock_margin ---
@@ -119,9 +130,18 @@ def test_market_summary_bad_date_format(conn):
 def test_etf_holding_changes(conn):
     r = q.etf_holding_changes(conn, "00981A", "2026-12-04", 3)
     assert r["data_dates"] == ["2026-12-03", "2026-12-04"]
-    assert [x["code"] for x in r["新增"]] == ["2301"]
-    assert r["加碼前幾名"][0] == {"code": "3711", "name": "日月光投控", "單位": "張", "增減": 1856, "權重": 5.53}
-    assert all(x["增減"] < 0 for x in r["減碼前幾名"])
+    assert [x["code"] for x in r["新建倉"]] == ["2301"]
+    assert r["加碼"][0] == {"code": "3711", "name": "日月光投控", "單位": "張", "增減": 1856, "權重": 5.53}
+    assert all(x["增減"] < 0 for x in r["減碼"])
+    # 新建倉不能混進加碼
+    assert "2301" not in [x["code"] for x in r["加碼"]]
+
+
+def test_etf_holding_changes_summary(conn):
+    summary = q.etf_holding_changes(conn, "00981A", "2026-12-04", 3)["摘要"]
+    assert "2026-12-04 與前一揭露日 2026-12-03 相比" in summary
+    assert "加碼 3 檔,最多為 日月光投控(3711)+1,856 張" in summary
+    assert "新建倉 1 檔:光寶科(2301)592 張" in summary
 
 
 def test_etf_holding_changes_first_day_has_nothing_to_compare(conn):
@@ -137,8 +157,9 @@ def test_etf_holding_changes_rejects_unknown_etf(conn):
 
 # --- etf_holders ---
 
-def test_etf_holders(conn):
-    r = q.etf_holders(conn, "2330")
+@pytest.mark.parametrize("stock", ["2330", "台積電"])
+def test_etf_holders(conn, stock):
+    r = q.etf_holders(conn, stock)
     assert r["name"] == "台積電"
     weights = [x["權重%"] for x in r["rows"]]
     assert weights == sorted(weights, reverse=True)
