@@ -45,7 +45,9 @@ def test_stock_institutional_listed(conn):
     assert r["market"] == "上市" and r["unit"] == "張"
     assert [x["date"] for x in r["rows"]] == ["2026-12-02", "2026-12-03", "2026-12-04"]
     assert r["rows"][-1]["外資"] == -6848          # -6,848,xxx 股
-    assert r["sum"]["外資"] == -1331             # 6,172,426 - 655,827 - 6,848,017 股
+    assert r["sum"]["外資"] == -1331
+    assert r["摘要"] == ("台積電(2330)近 3 個交易日(2026-12-02~2026-12-04)合計:"
+                       "外資賣超 1,331 張、投信賣超 1,129 張、自營賣超 978 張、合計賣超 3,438 張。")  # 自營 -977,818 股             # 6,172,426 - 655,827 - 6,848,017 股
 
 
 def test_stock_institutional_otc(conn):
@@ -90,7 +92,8 @@ def test_stock_margin(conn):
 def test_top_institutional_non_trading_day_uses_previous(conn):
     # 2026-12-06 是週日,應改用 12-04
     r = q.top_institutional(conn, "外資", "賣", 3, "2026-12-06")
-    assert r["data_dates"] == ["2026-12-04"] and r["requested_date"] == "2026-12-06"
+    assert r["data_dates"] == ["2026-12-04"]
+    assert "2026-12-06 沒有資料" in r["日期說明"] and "2026-12-04" in r["日期說明"]
     assert [x["code"] for x in r["rows"]] == ["2330", "2454", "2308"]
     assert all(x["估算金額_億元"] < 0 for x in r["rows"])
 
@@ -118,6 +121,11 @@ def test_market_summary(conn):
     assert r["上市法人_億元"]["外資"] == -412.18
     assert r["融資融券"]["融資金額_億元"] == 4369.81   # 仟元 → 億元
     assert "note" not in r
+
+
+def test_no_date_note_when_dates_match(conn):
+    assert "日期說明" not in q.market_summary(conn, "2026-12-04")
+    assert "日期說明" not in q.market_summary(conn)
 
 
 def test_market_summary_bad_date_format(conn):
@@ -163,6 +171,7 @@ def test_etf_holders(conn, stock):
     assert r["name"] == "台積電"
     weights = [x["權重%"] for x in r["rows"]]
     assert weights == sorted(weights, reverse=True)
+    assert r["摘要"].startswith("共 7 檔主動式 ETF 持有台積電(2330)")
     row = next(x for x in r["rows"] if x["etf"] == "00981A")
     assert (row["data_date"], row["數量"], row["權重%"]) == ("2026-12-04", 20216, 15.92)
 

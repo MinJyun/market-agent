@@ -31,7 +31,8 @@ MAX_TOOL_ROUNDS = 5
 SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
 規則:
 1. 數字只能來自工具回傳,不可自行推測或補數字。
-2. 回答要寫出資料日期(data_dates)與單位(張、股、億元)。資料日期和使用者問的日期不同時,要說明。
+2. 回答要寫出資料日期(data_dates,不是今天日期)與單位(張、股、億元)。工具回傳有「日期說明」時一定要轉述。
+   使用者沒有指定日期時,date 參數不要填。
 3. 個股工具的 stock 參數直接填使用者說的名稱或代號(例如「鴻海」),不要自己換成代號。
 4. 工具回傳 rows 為空時,依 note 告訴使用者查無資料。
    工具回傳有「摘要」欄位時,以摘要為準轉述。
@@ -83,7 +84,8 @@ async def answer(session: ClientSession, client: ollama.Client, model: str, tool
               "tool_calls": [], "llm_calls": [], "answer": None, "stopped": None}
 
     for _ in range(MAX_TOOL_ROUNDS + 1):
-        resp = client.chat(model=model, messages=messages, tools=tools, think=False)
+        # temperature 0:同一題每次跑結果一致,評測才能比較前後版本
+        resp = client.chat(model=model, messages=messages, tools=tools, think=False, options={"temperature": 0})
         record["llm_calls"].append({"prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count,
                                     "seconds": round((resp.total_duration or 0) / 1e9, 2)})
         messages.append(resp.message)

@@ -79,6 +79,13 @@ def _resolve_stock(conn, stock: str) -> tuple[str, str, str] | dict:
     return _empty(f"「{stock}」符合不只一檔:{names},請指定代號", candidates=names)
 
 
+def _date_note(requested: str | None, actual: str) -> dict:
+    """問的日期和實際資料日期不同時,由程式寫出說明,避免模型把問的日期當成資料日期。"""
+    if requested and requested != actual:
+        return {"日期說明": f"{requested} 沒有資料(非交易日或尚未揭露),以下是不晚於該日的最近資料日 {actual} 的資料"}
+    return {}
+
+
 def _lots(shares: float | None) -> float | None:
     """股 → 張(1 張 = 1000 股)。"""
     return None if shares is None else round(shares / 1000)
@@ -118,7 +125,9 @@ def stock_institutional(conn, stock: Stock, days: Days = 5) -> dict:
     rows = [{"date": r["data_date"], **{k: _lots(r[c]) for k, c in INVESTOR_COL.items()}} for r in raw]
     # 先用股數加總再換張,避免逐日四捨五入的誤差累積
     totals = {k: _lots(sum(r[c] for r in raw)) for k, c in INVESTOR_COL.items()}
-    return {"code": code, "name": name, "market": market, "unit": "張", "rows": rows,
+    summary = (f"{name}({code})近 {len(rows)} 個交易日({rows[0]['date']}~{rows[-1]['date']})合計:"
+               + "、".join(f"{k}{'買超' if v >= 0 else '賣超'} {abs(v):,} 張" for k, v in totals.items()) + "。")
+    return {"code": code, "name": name, "market": market, "unit": "張", "摘要": summary, "rows": rows,
             "sum": totals, "data_dates": [rows[0]["date"], rows[-1]["date"]], "source": table,
             "note": "只列有法人進出紀錄的交易日"}
 
@@ -163,7 +172,7 @@ def top_institutional(conn, investor: Investor = "外資", side: Literal["買", 
     if not rows:
         return _empty(f"{day} 沒有{investor}{side}超的上市股票", data_dates=[day])
     return {"investor": investor, "side": f"{side}超", "rows": rows, "data_dates": [day],
-            "requested_date": date, "source": "inst_stock JOIN stock_close", "note": "只涵蓋上市;金額為估算值"}
+            **_date_note(date, day), "source": "inst_stock JOIN stock_close", "note": "只涵蓋上市;金額為估算值"}
 
 
 @validate_call
@@ -173,7 +182,7 @@ def market_summary(conn, date: Date = None) -> dict:
     if day is None:
         return _empty(f"{date} 之前沒有大盤資料")
     idx = conn.execute("SELECT * FROM market_index WHERE data_date = ?", (day,)).fetchone()
-    result = {"data_dates": [day], "requested_date": date,
+    result = {"data_dates": [day], **_date_note(date, day),
               "加權指數": {"收盤": idx["close"], "漲跌點數": idx["change_pts"], "漲跌幅%": idx["change_pct"],
                        "成交金額_億元": _yi(idx["amount"])},
               "source": "market_index, inst_spot, inst_otc, margin"}
@@ -253,7 +262,7 @@ def etf_holding_changes(conn, etf: Etf, date: Date = None, n: Annotated[int, Fie
     units = None
     if day in funds and prev in funds and funds[day]["units"] and funds[prev]["units"]:
         units = {"流通單位數": funds[day]["units"], "較前日增減": funds[day]["units"] - funds[prev]["units"]}
-    return {"etf": etf, "name": ETF_NAMES[etf], "data_dates": [prev, day], "requested_date": date,
+    return {"etf": etf, "name": ETF_NAMES[etf], "data_dates": [prev, day], **_date_note(date, day),
             "摘要": _changes_summary(etf, prev, day, increased, decreased, added, removed),
             "加碼": increased[:n], "減碼": decreased[:n], "新建倉": added, "出清": removed,
             "受益權單位": units, "source": "holding, fund_day",
@@ -282,9 +291,12 @@ def etf_holders(conn, stock: Stock, date: Date = None) -> dict:
             rows.append({"etf": etf, "etf_name": name, "data_date": day, "權重%": r["weight"],
                          **_holding_units(r)})
     if not rows:
-        return _empty(f"沒有主動式 ETF 持有 {code}(查 {len(ETF_NAMES)} 檔)", requested_date=date)
+        return _empty(f"沒有主動式 ETF 持有 {code}(查 {len(ETF_NAMES)} 檔)")
     rows.sort(key=lambda x: -x["權重%"])
-    return {"code": code, "name": stock_name, "rows": rows, "requested_date": date, "source": "holding",
+    top = rows[0]
+    summary = (f"共 {len(rows)} 檔主動式 ETF 持有{stock_name}({code});權重最高為 {top['etf']} {top['etf_name']} "
+               f"{top['權重%']}%({top['data_date']} 揭露)。各 ETF 揭露日不同,資料日期見每列 data_date。")
+    return {"code": code, "name": stock_name, "摘要": summary, "rows": rows, "source": "holding",
             "note": "各 ETF 揭露日不同,見每列 data_date"}
 
 
