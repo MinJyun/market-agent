@@ -34,7 +34,7 @@ def first_hit(results: list[dict], etf: str, pattern: re.Pattern) -> int | None:
 def main() -> None:
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--set", default="dev", choices=["dev", "test"])
+    parser.add_argument("--set", default="dev", choices=["dev", "test", "test2"])
     rows = [json.loads(line) for line in open(ROOT / "eval" / f"{parser.parse_args().set}.jsonl", encoding="utf-8")]
     questions = [q for q in rows if "match" in q]
     conn, client = rag.connect(), ollama.Client()

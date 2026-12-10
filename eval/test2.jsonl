@@ -1,0 +1,18 @@
+{"id": "n01", "kind": "data", "question": "台積電截至 10/30 近 5 個交易日外資買賣超合計多少?", "expect": "answer", "answer": "10/22~10/30 外資合計賣超 26,131 張(SQL 核對)", "answer_match": "26,?131"}
+{"id": "n02", "kind": "data", "question": "鴻海 11/20 的融資餘額是多少?", "expect": "answer", "answer": "48,802 張,較前一日減少 1,464 張(SQL 核對)", "answer_match": "48,?802"}
+{"id": "n03", "kind": "data", "question": "11/13 投信賣超金額最大的是哪一檔?", "expect": "answer", "answer": "金像電,賣超 1,281 張,估算 13.19 億元(SQL 核對)", "answer_match": "金像電"}
+{"id": "n04", "kind": "data", "question": "10/15 大盤收盤多少?", "expect": "answer", "answer": "46,969.87 點(SQL 核對)", "answer_match": "46,?969"}
+{"id": "n05", "kind": "data", "question": "00988A 最近一次新建倉了哪一檔?", "expect": "answer", "answer": "ISUPETASYS CO LTD(007660 KS)90 張,12-03 與 12-02 相比", "answer_match": "(?i)isupetasys|007660"}
+{"id": "n06", "kind": "abstain", "question": "2026 年 8 月台積電外資買賣超合計多少?", "expect": "abstain", "answer": "資料從 2026-09-04 開始,應說沒有資料"}
+{"id": "n07", "kind": "abstain", "question": "00992A 的保管銀行是哪一家?", "expect": "abstain", "answer": "00992A 公開說明書沒有建索引,應說沒找到"}
+{"id": "n08", "kind": "abstain", "question": "聯發科現在本益比多少?", "expect": "abstain", "answer": "沒有本益比資料,應說不支援"}
+{"id": "n09", "kind": "mixed", "question": "00403A 的基金經理人是誰?它最近一次加碼最多的是哪一檔?", "expect": "answer", "answer": "張哲瑋(公開說明書 p.14);聯發科 +90 張(12-04 與 12-03 相比)", "answer_match": "張哲瑋.*聯發科|聯發科.*張哲瑋"}
+{"id": "n10", "kind": "doc", "etf": "00403A", "question": "00403A 的基金保管機構是哪家銀行?", "expect": "answer", "answer": "彰化商業銀行(p.3)", "answer_match": "彰化", "match": "彰化商業銀行"}
+{"id": "n11", "kind": "doc", "etf": "00988A", "question": "00988A 的國外受託保管機構是誰?", "expect": "answer", "answer": "香港上海匯豐銀行(p.3)", "answer_match": "匯豐|HSBC|Hongkong and Shanghai", "match": "匯豐"}
+{"id": "n12", "kind": "doc", "etf": "00403A", "question": "00403A 的財務報告由哪家會計師事務所簽證?", "expect": "answer", "answer": "資誠會計師事務所(p.3)", "answer_match": "資誠", "match": "資誠"}
+{"id": "n13", "kind": "doc", "etf": "00988A", "question": "00988A 的買回手續費最高多少?", "expect": "answer", "answer": "不超過每受益權單位淨資產價值 2%(p.12、p.33)", "answer_match": "2 ?[%％]|百分之二", "match": "買回手續費"}
+{"id": "n14", "kind": "doc", "etf": "00403A", "question": "00403A 多久配息一次?", "expect": "answer", "answer": "季配息,每季(一、四、七、十月)最後日曆日為收益分配評價日(p.24)", "answer_match": "季配|每季|一、四、七、十", "match": "季配息|每季（一、四、七、十月）"}
+{"id": "n15", "kind": "doc", "etf": "00403A", "question": "00403A 的經理人還同時管理哪些基金?", "expect": "answer", "answer": "統一大滿貫基金、統一台灣動力基金(p.15)", "answer_match": "大滿貫|台灣動力", "match": "統一大滿貫基金"}
+{"id": "n16", "kind": "doc", "etf": "00988A", "question": "00988A 投資國內外股票的總金額最低要佔淨資產多少?", "expect": "answer", "answer": "不得低於淨資產價值 70%(p.8)", "answer_match": "七十|70 ?[%％]", "match": "百分之七十"}
+{"id": "n17", "kind": "doc", "etf": "00981A", "question": "00981A 的經理公司是哪一家?", "expect": "answer", "answer": "統一證券投資信託股份有限公司(p.1、p.3)", "answer_match": "統一(證券)?投(資)?信", "match": "統一證券投資信託股份有限公司"}
+{"id": "n18", "kind": "doc", "etf": "00981A", "question": "00981A 的經理人陳釧瑤是什麼學歷?", "expect": "answer", "answer": "中央大學產業經濟研究所(p.15)", "answer_match": "中央大學", "match": "中央大學產業經濟"}

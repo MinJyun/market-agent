@@ -46,7 +46,7 @@ def test_expect_abstain():
     assert grade(q, "台積電明天預計會上漲。") == "wrong"
 
 
-@pytest.mark.parametrize("name", ["dev", "test"])
+@pytest.mark.parametrize("name", ["dev", "test", "test2"])
 def test_question_sets_are_well_formed(name):
     rows = [json.loads(line) for line in open(ROOT / "eval" / f"{name}.jsonl", encoding="utf-8")]
     ids = [r["id"] for r in rows]

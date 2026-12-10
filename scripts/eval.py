@@ -102,7 +102,7 @@ def print_report(set_name: str, label: str, config: dict, summary: dict, results
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="v2 評測")
-    parser.add_argument("--set", default="dev", choices=["dev", "test"])
+    parser.add_argument("--set", default="dev", choices=["dev", "test", "test2"])
     parser.add_argument("--label", required=True, help="這次結果的名字,例如 v1.1")
     parser.add_argument("--baseline", help="要比較的舊結果 label")
     parser.add_argument("--model", default="qwen3:8b")
