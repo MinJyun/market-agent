@@ -14,7 +14,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 DB = Path(__file__).resolve().parent.parent / "fixtures" / "sample.db"
 EXPECTED_TOOLS = {"find_stock", "stock_institutional", "stock_margin", "top_institutional",
-                  "market_summary", "etf_holding_changes", "etf_holders"}
+                  "market_summary", "etf_holding_changes", "etf_holders", "search_prospectus"}
 
 
 @pytest.fixture

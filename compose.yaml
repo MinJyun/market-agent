@@ -1,0 +1,20 @@
+# v1 文件搜尋用的 Postgres + pgvector。只綁 127.0.0.1,密碼僅供本機開發。
+# 啟動:docker compose up -d    關閉:docker compose stop
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: market
+      POSTGRES_DB: market
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  pgdata:

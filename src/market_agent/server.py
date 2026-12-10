@@ -1,7 +1,7 @@
-"""MCP server:把 queries.py 的 7 個查詢範本開放成 MCP 工具(stdio 傳輸)。
+"""MCP server:把 queries.py 的 7 個查詢範本與 rag.py 的公開說明書搜尋開放成 MCP 工具(stdio 傳輸)。
 
-資料庫路徑由環境變數 MARKET_DB 指定,預設用 fixtures/sample.db。
-這裡只做轉接,驗證與查詢邏輯都在 queries.py;工具說明直接沿用 queries 的 docstring。
+資料庫路徑由環境變數 MARKET_DB 指定,預設用 fixtures/sample.db;文件搜尋用 DATABASE_URL(Postgres)。
+這裡只做轉接,驗證與查詢邏輯都在 queries.py / rag.py;籌碼工具的說明直接沿用 queries 的 docstring。
 
 啟動:uv run market-agent-server
 """
@@ -9,11 +9,13 @@
 import os
 from functools import cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
+from pydantic import Field
 
 from market_agent import queries as q
+from market_agent import rag
 
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "fixtures" / "sample.db"
 
@@ -65,6 +67,26 @@ def etf_holding_changes(etf: q.Etf, date: q.Date = None, n: int = 10) -> dict:
 @mcp.tool(description=q.etf_holders.__doc__)
 def etf_holders(stock: q.Stock, date: q.Date = None) -> dict:
     return q.etf_holders(conn(), stock, date)
+
+
+@cache
+def pg():
+    try:
+        return rag.connect()
+    except Exception as e:  # 讓模型拿到看得懂的錯誤,而不是連線例外的細節
+        raise RuntimeError("文件搜尋目前無法使用:資料庫沒有啟動(請先執行 docker compose up -d)") from e
+
+
+@mcp.tool()
+def search_prospectus(
+    query: Annotated[str, Field(min_length=2, max_length=100, description="要在公開說明書裡找的內容,例如「經理費」「基金經理人」")],
+    etf: Annotated[q.Etf, Field(description="ETF 代號")],
+) -> dict:
+    """在主動式 ETF 的公開說明書裡搜尋相關段落:費用、基金經理人、投資策略與地區、保管銀行、
+    成立日、風險等級、收益分配、申購買回規則等基金基本資料。
+    回傳原文段落與 PDF 頁碼。持股、買賣超等數字請用其他工具。"""
+    # 段數固定 5,不開放給模型選:實測 qwen3:8b 會填 k=1,答案排第 2 段就漏掉
+    return rag.search_prospectus(pg(), query, etf, k=5)
 
 
 def main() -> None:

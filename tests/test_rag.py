@@ -1,0 +1,83 @@
+"""rag.py 的測試。
+
+前半段是純函式(切段、bigram),不需要外部服務。
+後半段需要 Postgres(docker compose up -d)、Ollama(bge-m3)與已建好的索引,沒有就略過。
+"""
+
+import pytest
+
+from market_agent import rag
+
+FOOTER = "統一台股增長主動式 ETF"
+
+
+def _page(*lines: str) -> str:
+    return "\n".join(lines) + f"\n\n      {FOOTER}\n   7\n"
+
+
+# ---------- 切段 ----------
+
+def test_tokens_bigram_and_ascii():
+    assert rag.tokens("經理費率 0.9% ETF") == ["經理", "理費", "費率", "0.9", "etf"]
+    assert rag.tokens("費") == ["費"]
+    assert rag.tokens("?!") == []
+
+
+def test_tsvector_literal_keeps_positions_and_escapes_quotes():
+    assert rag.to_tsvector_literal("經理經理") == "'經理':1,3 '理經':2"
+    assert rag.to_tsquery_literal("a'b") == "'a' | 'b'"
+    assert rag.to_tsquery_literal("??") is None
+
+
+def test_skip_toc_and_contract_comparison_pages():
+    assert rag.skip_page("        目       錄\n壹、基金概況   5")
+    assert rag.skip_page("內容\n條 項 款 內容 說明\n...")
+    assert not rag.skip_page("壹、基金概況\n一、基金名稱")
+
+
+def test_chunk_removes_footer_and_keeps_page_and_section():
+    pages = [_page("壹、【基金概況】", "", "經理費 1.20%")] + [_page("內文")] * 2 + [_page("貳、【契約】", "", "保管費 0.12%")]
+    chunks = rag.chunk_document("00981A", pages)
+    assert all(FOOTER not in c.content and "\n7" not in c.content for c in chunks)
+    first = chunks[0]
+    assert (first.page, first.section) == (1, "壹、【基金概況】")
+    assert "經理費 1.20%" in first.content
+    last = chunks[-1]
+    assert (last.page, last.section) == (4, "貳、【契約】")
+
+
+def test_chunk_never_crosses_pages_and_respects_max_chars():
+    long_para = "字" * 1500
+    pages = [_page("壹、【基金概況】", "", long_para), _page("下一頁")]
+    chunks = rag.chunk_document("00981A", pages, max_chars=600)
+    assert all(len(c.content) <= 600 for c in chunks)
+    assert {c.page for c in chunks if "字" in c.content} == {1}
+    assert any(c.page == 2 and c.content == "下一頁" for c in chunks)
+
+
+# ---------- 需要資料庫與 Ollama ----------
+
+@pytest.fixture(scope="module")
+def conn():
+    try:
+        c = rag.connect()
+        c.execute("SELECT 1 FROM chunks LIMIT 1")
+        rag.embed(["測試"])
+    except Exception as e:
+        pytest.skip(f"需要 Postgres、Ollama 與索引:{e}")
+    return c
+
+
+def test_search_prospectus_finds_fee_table(conn):
+    out = rag.search_prospectus(conn, "經理費怎麼收", "00981A", k=5)
+    assert any(r["page"] == 34 and "1.20%" in r["content"] for r in out["results"])
+    assert out["source"] and "頁碼" in out["note"]
+
+
+def test_search_prospectus_unindexed_etf(conn):
+    out = rag.search_prospectus(conn, "經理費", "00990A")
+    assert out["results"] == [] and out["note"].startswith("查無資料")
+
+
+def test_search_filters_by_etf(conn):
+    assert {r["etf"] for r in rag.search(conn, "基金經理人", "00403A", 5, "hybrid")} == {"00403A"}

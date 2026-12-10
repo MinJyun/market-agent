@@ -27,6 +27,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 ROOT = Path(__file__).resolve().parents[2]
 OLLAMA_URL = "http://localhost:11434"
 MAX_TOOL_ROUNDS = 5
+NUM_CTX = 8192
 
 SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
 規則:
@@ -37,7 +38,10 @@ SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
 4. 工具回傳 rows 為空時,依 note 告訴使用者查無資料。
    工具回傳有「摘要」欄位時,以摘要為準轉述。
 5. 問題超出工具範圍(例如股價預測、個股新聞),直接說目前不支援。
-6. 用繁體中文,簡潔回答。"""
+   但只要問題和某檔 ETF 的基金規則或基本資料有關,先用 search_prospectus 查過再判斷。
+6. 問到 ETF 的費用、經理人、投資策略、申購買回規則等,用 search_prospectus 查公開說明書,
+   只根據回傳段落回答,並註明「公開說明書第 N 頁」;段落裡沒有答案就說沒找到。
+7. 用繁體中文,簡潔回答。"""
 
 
 def ollama_running() -> bool:
@@ -85,7 +89,9 @@ async def answer(session: ClientSession, client: ollama.Client, model: str, tool
 
     for _ in range(MAX_TOOL_ROUNDS + 1):
         # temperature 0:同一題每次跑結果一致,評測才能比較前後版本
-        resp = client.chat(model=model, messages=messages, tools=tools, think=False, options={"temperature": 0})
+        # num_ctx:Ollama 預設 4096,超過會從前面截掉且不報錯;文件搜尋回傳 5 段後實測到 4070,所以加大
+        resp = client.chat(model=model, messages=messages, tools=tools, think=False,
+                           options={"temperature": 0, "num_ctx": NUM_CTX})
         record["llm_calls"].append({"prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count,
                                     "seconds": round((resp.total_duration or 0) / 1e9, 2)})
         messages.append(resp.message)
