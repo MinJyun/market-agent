@@ -83,9 +83,33 @@ def _heading_level(line: str) -> int | None:
     return None
 
 
+COVER_RE = re.compile(r"^(封面|封裏)")
+
+
+def _cover_heading_level(line: str, page_label: str) -> int | None:
+    """封面、封裏是「項目:內容」的清單,不套用一般的標題規則(v1.2,見 docs/spec-v2.md 第十節)。
+
+    - 「一、基金名稱:統一…」冒號後面有內容,是內文不是標題。
+    - 換行斷開的「【基金概況】一、（八）之說明」不能當大標題,所以這裡不認【】。
+    - 封裏上沒有冒號的短行(「基金保管機構」「證券投資信託事業」)是機構名稱的小標題,
+      讓每個機構各自成一段,模型才不會把同一段裡的另一個「名稱:」拿來回答。
+    """
+    label_only = "：" not in line.rstrip("：")
+    if not label_only:
+        return None
+    if HEADING_LEVELS[1].match(line):
+        return 1
+    if HEADING_LEVELS[2].match(line):
+        return 2
+    short_label = len(line) <= 20 or line.endswith("：")  # 「…申訴之管道：」這種以冒號結尾的長標題也算
+    if page_label == "封裏" and short_label and re.search(r"[一-鿿]{2}", line) and not re.search(r"[，。]", line):
+        return 1
+    return None
+
+
 def chunk_document(etf: str, pages: list[str], max_chars: int = CHUNK_CHARS) -> list[Chunk]:
     """逐行處理:遇到標題就另起一段;段落超過 max_chars 或換頁也另起一段。
-    v1 只認大標題,v1.1 改成三層標題(見 docs/spec-v1.md 第十一節)。"""
+    v1 只認大標題,v1.1 改成三層標題(見 docs/spec-v1.md 第十一節),v1.2 封面、封裏另外處理。"""
     per_page = [[] if skip_page(p) else [_clean_line(l) for l in p.splitlines()] for p in pages]
     # 出現在超過一半頁面的行視為頁首頁尾(例如基金名稱);純數字的行(頁碼)也去掉
     seen = Counter(line for lines in per_page for line in set(lines) if line)
@@ -93,7 +117,12 @@ def chunk_document(etf: str, pages: list[str], max_chars: int = CHUNK_CHARS) -> 
 
     chunks: list[Chunk] = []
     path = ["", "", ""]  # 目前所在的三層標題
+    page_label = ""  # 「封面」「封裏」;之後遇到一般大標題就清掉
     for page_no, lines in enumerate(per_page, start=1):
+        top = [l for l in lines if l and l not in boilerplate][:3]  # 封面第一行是基金名稱,「封面」在第三行
+        if m := next(filter(None, (COVER_RE.match(l) for l in top)), None):
+            page_label = m.group(1)
+            path = [page_label, "", ""]
         buf: list[str] = []
         has_body = False  # 段落裡是否已有標題以外的內文
         buf_path = " > ".join(h for h in path if h)
@@ -107,7 +136,14 @@ def chunk_document(etf: str, pages: list[str], max_chars: int = CHUNK_CHARS) -> 
         for line in lines:
             if not line or line in boilerplate or line.isdigit():
                 continue
+            if page_label and COVER_RE.match(line):
+                continue  # 「封面 公開說明書」「封裏」本身不是內容
             level = _heading_level(line)
+            if page_label:
+                if level == 0 and not line.startswith("【"):
+                    page_label = ""  # 進入正文(「壹、」)
+                else:
+                    level = _cover_heading_level(line, page_label)
             if level is not None:
                 if has_body:  # 連續標題(例如「二、」緊接「(一)」)不切開,避免只有標題的碎段
                     flush()

@@ -86,6 +86,19 @@ def _date_note(requested: str | None, actual: str) -> dict:
     return {}
 
 
+def _rows_until(conn, table: str, code: str, date: str | None, days: int) -> list:
+    """不晚於 date 的最近 days 筆,依日期由舊到新。"""
+    return conn.execute(f"SELECT * FROM {table} WHERE code = ? AND data_date <= ? ORDER BY data_date DESC LIMIT ?",
+                        (code, date or "9999-12-31", days)).fetchall()[::-1]
+
+
+def _no_data_before(conn, table: str, code: str, name: str, date: str | None) -> dict:
+    """查無資料時寫出資料的起始日,讓模型能說明「那段期間沒有資料」,而不是拿別的日期來回答。"""
+    first = conn.execute(f"SELECT MIN(data_date) FROM {table} WHERE code = ?", (code,)).fetchone()[0]
+    when = f"在 {date} 之前" if date else ""
+    return _empty(f"{name}({code}){when}沒有資料;資料庫中這檔股票的資料從 {first} 開始", code=code, name=name)
+
+
 def _lots(shares: float | None) -> float | None:
     """股 → 張(1 張 = 1000 股)。"""
     return None if shares is None else round(shares / 1000)
@@ -113,28 +126,32 @@ def find_stock(conn, query: Annotated[str, Field(min_length=1, max_length=20, de
 
 
 @validate_call
-def stock_institutional(conn, stock: Stock, days: Days = 5) -> dict:
-    """個股近 N 個交易日的三大法人買賣超(張),正數為買超、負數為賣超。stock 可填名稱或代號。"""
+def stock_institutional(conn, stock: Stock, days: Days = 5, date: Date = None) -> dict:
+    """個股截至 date(不填則為最新)的近 N 個交易日三大法人買賣超(張),正數為買超、負數為賣超。
+    stock 可填名稱或代號。問特定日期或期間時,date 填該期間的最後一天。"""
     found = _resolve_stock(conn, stock)
     if isinstance(found, dict):
         return found
     code, market, name = found
     table = MARKET_TABLES[market]["inst"]
-    raw = conn.execute(f"SELECT * FROM {table} WHERE code = ? ORDER BY data_date DESC LIMIT ?",
-                       (code, days)).fetchall()[::-1]
+    raw = _rows_until(conn, table, code, date, days)
+    if not raw:
+        return _no_data_before(conn, table, code, name, date)
     rows = [{"date": r["data_date"], **{k: _lots(r[c]) for k, c in INVESTOR_COL.items()}} for r in raw]
     # 先用股數加總再換張,避免逐日四捨五入的誤差累積
     totals = {k: _lots(sum(r[c] for r in raw)) for k, c in INVESTOR_COL.items()}
     summary = (f"{name}({code})近 {len(rows)} 個交易日({rows[0]['date']}~{rows[-1]['date']})合計:"
                + "、".join(f"{k}{'買超' if v >= 0 else '賣超'} {abs(v):,} 張" for k, v in totals.items()) + "。")
     return {"code": code, "name": name, "market": market, "unit": "張", "摘要": summary, "rows": rows,
-            "sum": totals, "data_dates": [rows[0]["date"], rows[-1]["date"]], "source": table,
+            "sum": totals, "data_dates": [rows[0]["date"], rows[-1]["date"]],
+            **_date_note(date, rows[-1]["date"]), "source": table,
             "note": "只列有法人進出紀錄的交易日"}
 
 
 @validate_call
-def stock_margin(conn, stock: Stock, days: Days = 5) -> dict:
-    """個股近 N 個交易日的融資、融券餘額(張)與借券賣出餘額(股),含與前一日相比的增減。stock 可填名稱或代號。"""
+def stock_margin(conn, stock: Stock, days: Days = 5, date: Date = None) -> dict:
+    """個股截至 date(不填則為最新)的近 N 個交易日融資、融券餘額(張)與借券賣出餘額(股),
+    含與前一日相比的增減。stock 可填名稱或代號。問特定日期時,date 填該日。"""
     found = _resolve_stock(conn, stock)
     if isinstance(found, dict):
         return found
@@ -144,13 +161,18 @@ def stock_margin(conn, stock: Stock, days: Days = 5) -> dict:
              "融資餘額": r["fin_bal"], "融資增減": r["fin_bal"] - r["fin_prev"],
              "融券餘額": r["short_bal"], "融券增減": r["short_bal"] - r["short_prev"],
              "借券賣出餘額": r["sbl_bal"], "借券賣出增減": r["sbl_bal"] - r["sbl_prev"]}
-            for r in conn.execute(f"SELECT * FROM {table} WHERE code = ? ORDER BY data_date DESC LIMIT ?",
-                                  (code, days))][::-1]
+            for r in _rows_until(conn, table, code, date, days)]
     if not rows:
-        return _empty(f"{code} 沒有融資融券資料")
-    return {"code": code, "name": name, "market": market,
+        return _no_data_before(conn, table, code, name, date)
+    last = rows[-1]
+    # 融資、融券是張,借券賣出是股,單位不同;由程式寫好句子,避免模型混用(v1.3 曾答成 12,373,000 張)
+    summary = (f"{name}({code}){last['date']}:融資餘額 {last['融資餘額']:,.0f} 張(較前一日 {last['融資增減']:+,.0f} 張)、"
+               f"融券餘額 {last['融券餘額']:,.0f} 張(較前一日 {last['融券增減']:+,.0f} 張)、"
+               f"借券賣出餘額 {last['借券賣出餘額']:,.0f} 股(較前一日 {last['借券賣出增減']:+,.0f} 股)。")
+    return {"code": code, "name": name, "market": market, "摘要": summary,
             "unit": {"融資": "張", "融券": "張", "借券賣出": "股"}, "rows": rows,
-            "data_dates": [rows[0]["date"], rows[-1]["date"]], "source": table}
+            "data_dates": [rows[0]["date"], rows[-1]["date"]], **_date_note(date, rows[-1]["date"]),
+            "source": table}
 
 
 @validate_call

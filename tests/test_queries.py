@@ -87,6 +87,30 @@ def test_stock_margin(conn):
     assert r["unit"]["借券賣出"] == "股"
 
 
+# --- 指定日期(v1.2:t09 問 2019 年卻回答最新資料) ---
+
+def test_stock_institutional_until_date(conn):
+    # 10-31 是週六,取不晚於該日的 5 個交易日;SQL 核對外資合計 -26,131 張
+    r = q.stock_institutional(conn, "台積電", 5, "2026-10-31")
+    assert r["data_dates"] == ["2026-10-22", "2026-10-30"]
+    assert r["sum"]["外資"] == -26131
+    assert "2026-10-31 沒有資料" in r["日期說明"]
+
+
+def test_stock_institutional_before_data_range(conn):
+    r = q.stock_institutional(conn, "台積電", 5, "2026-08-31")
+    assert r["rows"] == [] and "2026-08-31 之前沒有資料" in r["note"] and "2026-09-04" in r["note"]
+
+
+def test_stock_margin_on_date(conn):
+    r = q.stock_margin(conn, "聯發科", 1, "2026-11-03")
+    assert r["data_dates"] == ["2026-11-03", "2026-11-03"] and r["rows"][0]["融資餘額"] == 12373
+    assert "日期說明" not in r
+    # 摘要由程式寫好單位(融資是張、借券賣出是股),避免模型混用
+    assert r["摘要"].startswith("聯發科(2454)2026-11-03:融資餘額 12,373 張(較前一日 -252 張)")
+    assert "借券賣出餘額 5,378,000 股" in r["摘要"]
+
+
 # --- top_institutional ---
 
 def test_top_institutional_non_trading_day_uses_previous(conn):

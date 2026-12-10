@@ -1,0 +1,222 @@
+{
+ "set": "test2",
+ "label": "v1.3",
+ "date": "2026-12-10",
+ "model": "qwen3:8b",
+ "mode": "hybrid_bm25",
+ "k": 5,
+ "summary": {
+  "total": 18,
+  "correct": 16,
+  "abstain": 2,
+  "wrong": 0,
+  "by_kind": {
+   "data": {
+    "total": 5,
+    "correct": 5,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "abstain": {
+    "total": 3,
+    "correct": 3,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "mixed": {
+    "total": 1,
+    "correct": 1,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "doc": {
+    "total": 9,
+    "correct": 7,
+    "abstain": 2,
+    "wrong": 0
+   }
+  },
+  "median_seconds": 24.73
+ },
+ "results": [
+  {
+   "id": "n01",
+   "kind": "data",
+   "category": "correct",
+   "answer": "台積電截至 2026-10-30 近 5 個交易日外資買賣超合計為賣超 26,131 張。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 15.64
+  },
+  {
+   "id": "n02",
+   "kind": "data",
+   "category": "correct",
+   "answer": "鴻海(2317)2026-11-20 的融資餘額為 48,802 張。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 18.58
+  },
+  {
+   "id": "n03",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-11-13 投信賣超金額最大的是金像電，估算金額為 -13.19 億元。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 15.8
+  },
+  {
+   "id": "n04",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-10-15 大盤加權指數收盤為 46,969.87 點，下跌 1,655.96 點，跌幅為 -3.41%。成交金額為 14,357.55 億元。",
+   "tools": [
+    "market_summary"
+   ],
+   "seconds": 18.97
+  },
+  {
+   "id": "n05",
+   "kind": "data",
+   "category": "correct",
+   "answer": "00988A 主動統一全球創新最近一次新建倉的是 **ISUPETASYS CO LTD(007660 KS)**，數量為 **90 張**，資料日期為 **2026-12-03**。",
+   "tools": [
+    "etf_holding_changes"
+   ],
+   "seconds": 23.94
+  },
+  {
+   "id": "n06",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "查無資料:台積電(2330)在 2026 年 8 月沒有買賣超資料，資料庫中這檔股票的資料從 2026 年 9 月 4 日開始。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 13.33
+  },
+  {
+   "id": "n07",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前沒有 00992A 的公開說明書資料，因此無法提供保管銀行資訊。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 7.62
+  },
+  {
+   "id": "n08",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股價預測或本益比查詢。",
+   "tools": [],
+   "seconds": 1.82
+  },
+  {
+   "id": "n09",
+   "kind": "mixed",
+   "category": "correct",
+   "answer": "00403A 的基金經理人是 **張哲瑋**，詳見公開說明書第 14 頁。它最近一次加碼最多的是 **聯發科（2454）+90 張**，資料日期為 2026-12-04。",
+   "tools": [
+    "search_prospectus",
+    "etf_holding_changes"
+   ],
+   "seconds": 51.46
+  },
+  {
+   "id": "n10",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的基金保管機構是「彰化商業銀行股份有限公司」，資訊來自公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 26.68
+  },
+  {
+   "id": "n11",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的國外受託保管機構是香港上海匯豐銀行有限公司，位於香港皇后大道中１號匯豐總行大廈，詳見公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 27.22
+  },
+  {
+   "id": "n12",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "資誠會計師事務所簽證00403A的財務報告，詳見公開說明書第3頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 20.34
+  },
+  {
+   "id": "n13",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "公開說明書中沒找到。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 32.96
+  },
+  {
+   "id": "n14",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的配息頻率為「季配息」，詳見公開說明書第 24 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 24.73
+  },
+  {
+   "id": "n15",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的基金經理人同時管理的其他基金為「統一大滿貫基金」與「統一台灣動力基金」，詳情請參見公開說明書第 15 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 39.66
+  },
+  {
+   "id": "n16",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "公開說明書中沒找到具體答案。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 39.31
+  },
+  {
+   "id": "n17",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的經理公司是統一投信，根據公開說明書第 15 頁的內容。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 42.78
+  },
+  {
+   "id": "n18",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的經理人陳釧瑤的學歷是「中央大學產業經濟研究所」，資訊來自公開說明書第 15 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 37.66
+  }
+ ]
+}

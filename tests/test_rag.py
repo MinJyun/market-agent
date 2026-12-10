@@ -60,6 +60,22 @@ def test_chunk_splits_on_three_heading_levels_with_path():
     assert "設立依據" not in founded.content
 
 
+def test_cover_pages_use_item_list_rules():
+    # v1.2:封面的「三、…請參閱 壹、」換行後剩「【基金概況】…」,不能當大標題;
+    # 封裏每個機構各自一段(t14 把經理公司當成保管機構)
+    pages = [_page("統一台股增長主動式 ETF 基金", "封面 公開說明書", "一、基金名稱：統一台股增長",
+                   "三、基本投資方針：請參閱 壹、", "【基金概況】一、（八）之說明", "五、投資地區：本基金投資於中華民國地區"),
+             _page("封裏", "證券投資信託事業", "名稱：統一證券投資信託股份有限公司",
+                   "基金保管機構", "名稱：彰化商業銀行股份有限公司", "地址：台北市中山北路二段五十七號"),
+             _page("壹、【基金概況】", "一、基金簡介", "內文")]
+    chunks = rag.chunk_document("00981A", pages)
+    cover = next(c for c in chunks if "投資地區" in c.content)
+    assert cover.section == "封面" and "一、基金名稱" in cover.content
+    custodian = next(c for c in chunks if "彰化商業銀行" in c.content)
+    assert custodian.section == "封裏 > 基金保管機構" and "統一證券投資信託" not in custodian.content
+    assert chunks[-1].section == "壹、【基金概況】 > 一、基金簡介"  # 進入正文後恢復一般規則
+
+
 def test_index_text_includes_heading_path():
     c = rag.Chunk("00981A", 13, "壹、【基金概況】 > （三）基金成立時間", "本基金成立於 114 年 5 月 15 日")
     assert rag._index_text(c).startswith("壹、【基金概況】 > （三）基金成立時間\n")

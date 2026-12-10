@@ -39,13 +39,13 @@ def find_stock(query: str) -> dict:
 
 
 @mcp.tool(description=q.stock_institutional.__doc__)
-def stock_institutional(stock: q.Stock, days: q.Days = 5) -> dict:
-    return q.stock_institutional(conn(), stock, days)
+def stock_institutional(stock: q.Stock, days: q.Days = 5, date: q.Date = None) -> dict:
+    return q.stock_institutional(conn(), stock, days, date)
 
 
 @mcp.tool(description=q.stock_margin.__doc__)
-def stock_margin(stock: q.Stock, days: q.Days = 5) -> dict:
-    return q.stock_margin(conn(), stock, days)
+def stock_margin(stock: q.Stock, days: q.Days = 5, date: q.Date = None) -> dict:
+    return q.stock_margin(conn(), stock, days, date)
 
 
 @mcp.tool(description=q.top_institutional.__doc__)
