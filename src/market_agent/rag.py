@@ -36,7 +36,12 @@ CHUNK_CHARS = 600
 RRF_K = 60          # RRF 常用值;名次越後面,分數差距越小
 CANDIDATES = 20     # 混合搜尋時,兩邊各取前幾名來合併
 
-HEADING_RE = re.compile(r"^(?:[壹貳參肆伍陸柒捌玖拾]+、|【[^】]{2,20}】)")
+# 三層標題:壹、(大)> 一、(中)> (一)(小)。遇到任一層標題就另起一段,段落只屬於一個小節
+HEADING_LEVELS = [
+    re.compile(r"^(?:[壹貳參肆伍陸柒捌玖拾]+、|【[^】]{2,20}】)"),
+    re.compile(r"^[一二三四五六七八九十]+、"),
+    re.compile(r"^[（(][一二三四五六七八九十]+[）)]"),
+]
 CJK_RE = re.compile(r"[一-鿿]+|[A-Za-z0-9]+(?:\.[0-9]+)?")
 
 
@@ -44,7 +49,7 @@ CJK_RE = re.compile(r"[一-鿿]+|[A-Za-z0-9]+(?:\.[0-9]+)?")
 class Chunk:
     etf: str
     page: int        # PDF 第幾頁(從 1 起算),不是文件印的頁碼
-    section: str     # 最近一個大標題,例如「壹、基金概況」
+    section: str     # 標題路徑,例如「壹、【基金概況】 > 一、基金簡介 > （三）基金成立時間…」
     content: str
 
 
@@ -71,46 +76,58 @@ def skip_page(page: str) -> bool:
     return bool(re.search(r"目\s*錄", head) or re.search(r"條\s+項\s+款", page))
 
 
+def _heading_level(line: str) -> int | None:
+    for level, pattern in enumerate(HEADING_LEVELS):
+        if pattern.match(line):
+            return level
+    return None
+
+
 def chunk_document(etf: str, pages: list[str], max_chars: int = CHUNK_CHARS) -> list[Chunk]:
+    """逐行處理:遇到標題就另起一段;段落超過 max_chars 或換頁也另起一段。
+    v1 只認大標題,v1.1 改成三層標題(見 docs/spec-v1.md 第十一節)。"""
     per_page = [[] if skip_page(p) else [_clean_line(l) for l in p.splitlines()] for p in pages]
-    # 出現在超過一半頁面的行視為頁首頁尾(例如基金名稱);純數字的行(頁碼)下面另外去掉
+    # 出現在超過一半頁面的行視為頁首頁尾(例如基金名稱);純數字的行(頁碼)也去掉
     seen = Counter(line for lines in per_page for line in set(lines) if line)
     boilerplate = {line for line, n in seen.items() if n > len(pages) / 2}
 
     chunks: list[Chunk] = []
-    section = ""
+    path = ["", "", ""]  # 目前所在的三層標題
     for page_no, lines in enumerate(per_page, start=1):
-        # 依空行切段落
-        paragraphs, current = [], []
+        buf: list[str] = []
+        has_body = False  # 段落裡是否已有標題以外的內文
+        buf_path = " > ".join(h for h in path if h)
+
+        def flush():
+            nonlocal buf, has_body
+            if buf:
+                chunks.append(Chunk(etf, page_no, buf_path, "\n".join(buf)))
+                buf, has_body = [], False
+
         for line in lines:
             if not line or line in boilerplate or line.isdigit():
-                if current:
-                    paragraphs.append(current)
-                    current = []
                 continue
-            current.append(line)
-        if current:
-            paragraphs.append(current)
-
-        buf, buf_section = "", section
-        for para in paragraphs:
-            if HEADING_RE.match(para[0]):
-                if buf:  # 新的大標題開始,先把前面的存起來
-                    chunks.append(Chunk(etf, page_no, buf_section, buf))
-                    buf = ""
-                section = para[0][:30]
-                buf_section = section
-            text = "\n".join(para)
-            # 單一段落太長(多半是表格),硬切
-            pieces = [text[i:i + max_chars] for i in range(0, len(text), max_chars)]
-            for piece in pieces:
-                if buf and len(buf) + 1 + len(piece) > max_chars:
-                    chunks.append(Chunk(etf, page_no, buf_section, buf))
-                    buf, buf_section = "", section
-                buf = f"{buf}\n{piece}" if buf else piece
-        if buf:
-            chunks.append(Chunk(etf, page_no, buf_section, buf))
+            level = _heading_level(line)
+            if level is not None:
+                if has_body:  # 連續標題(例如「二、」緊接「(一)」)不切開,避免只有標題的碎段
+                    flush()
+                path[level] = line[:30]
+                for lower in range(level + 1, len(path)):
+                    path[lower] = ""
+                buf_path = " > ".join(h for h in path if h)
+            # 單行太長(多半是表格)就硬切
+            for piece in (line[i:i + max_chars] for i in range(0, len(line), max_chars)):
+                if buf and sum(len(x) + 1 for x in buf) + len(piece) > max_chars:
+                    flush()
+                buf.append(piece)
+                has_body = has_body or level is None
+        flush()
     return chunks
+
+
+def _index_text(c: Chunk) -> str:
+    """建索引用的文字:標題路徑 + 內文。同一小節後面幾段沒有標題那一行,靠路徑補上主題。"""
+    return f"{c.section}\n{c.content}"
 
 
 # ---------- 2. 關鍵字:中文 bigram ----------
@@ -152,10 +169,6 @@ def embed(texts: list[str], client: ollama.Client | None = None) -> list[list[fl
     return client.embed(model=EMBED_MODEL, input=texts).embeddings
 
 
-def _embed_input(c: Chunk) -> str:
-    return f"{c.etf} {c.section}\n{c.content}"
-
-
 # ---------- 4. 資料庫 ----------
 
 def connect(dsn: str | None = None) -> psycopg.Connection:
@@ -185,12 +198,12 @@ def build_index(conn: psycopg.Connection, pdf_dir: Path, batch: int = 32) -> dic
         chunks = chunk_document(etf, pdf_pages(pdf))
         for i in range(0, len(chunks), batch):
             part = chunks[i:i + batch]
-            vectors = embed([_embed_input(c) for c in part], client)
+            vectors = embed([_index_text(c) for c in part], client)
             with conn.cursor() as cur:
                 cur.executemany(
                     "INSERT INTO chunks (etf, page, section, content, tokens, embedding) "
                     "VALUES (%s, %s, %s, %s, %s::tsvector, %s)",
-                    [(c.etf, c.page, c.section, c.content, to_tsvector_literal(c.content), v)
+                    [(c.etf, c.page, c.section, c.content, to_tsvector_literal(_index_text(c)), v)
                      for c, v in zip(part, vectors)])
         counts[etf] = len(chunks)
         print(f"{etf}: {len(chunks)} 段", flush=True)
@@ -223,8 +236,8 @@ def _bm25_corpus(conn):
     """BM25 需要整個語料的統計(每個詞出現在幾段、平均段長),一次載入記憶體(幾百段,很小)。"""
     key = id(conn)
     if key not in _CORPUS:
-        docs = [(id_, etf, Counter(tokens(content)))
-                for id_, etf, content in conn.execute("SELECT id, etf, content FROM chunks")]
+        docs = [(id_, etf, Counter(tokens(f"{section}\n{content}")))  # 與 _index_text 一致
+                for id_, etf, section, content in conn.execute("SELECT id, etf, section, content FROM chunks")]
         df = Counter(tok for _, _, tf in docs for tok in tf)
         avg_len = sum(sum(tf.values()) for _, _, tf in docs) / max(len(docs), 1)
         _CORPUS[key] = (docs, df, avg_len)
@@ -290,13 +303,13 @@ def search(conn, query: str, etf: str | None = None, k: int = 5, mode: str = "hy
 SOURCE = "統一投信官網公開說明書(2026-10-30 版)"
 
 
-def search_prospectus(conn, query: str, etf: str, k: int = 5, client: ollama.Client | None = None) -> dict:
-    """給 MCP 工具用:固定用 hybrid_bm25 + 指定 ETF。
-    指定 ETF 時 hybrid 與 hybrid_bm25 前 5 段命中數相同;不指定時 hybrid_bm25 明顯較好,所以選它(見 docs/spec-v1.md)。"""
+def search_prospectus(conn, query: str, etf: str, k: int = 5, mode: str = "hybrid_bm25",
+                      client: ollama.Client | None = None) -> dict:
+    """給 MCP 工具用:一定指定 ETF。mode 與 k 由 server 決定(預設值的依據見 docs/spec-v1.md)。"""
     indexed = [r[0] for r in conn.execute("SELECT DISTINCT etf FROM chunks ORDER BY etf")]
     if etf not in indexed:
         return {"etf": etf, "results": [], "note": f"查無資料:目前只有 {'、'.join(indexed)} 的公開說明書"}
-    results = search(conn, query, etf, k, "hybrid_bm25", client)
+    results = search(conn, query, etf, k, mode, client)
     return {
         "etf": etf, "source": SOURCE,
         "results": [{"page": r["page"], "section": r["section"], "content": r["content"]} for r in results],

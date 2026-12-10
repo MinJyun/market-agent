@@ -46,6 +46,25 @@ def test_chunk_removes_footer_and_keeps_page_and_section():
     assert (last.page, last.section) == (4, "貳、【契約】")
 
 
+def test_chunk_splits_on_three_heading_levels_with_path():
+    pages = [_page("壹、【基金概況】", "二、基金性質：", "（一）設立依據：", "依據證券投資信託及顧問法。",
+                   "（三）基金成立時間：本基金成立於 114 年 5 月 15 日")] + [_page("內文")] * 2
+    chunks = rag.chunk_document("00981A", pages)
+    # 連續標題(壹、二、(一))不切開,和第一段內文合在一起
+    assert chunks[0].content.startswith("壹、【基金概況】\n二、基金性質：\n（一）設立依據：")
+    assert chunks[0].section == "壹、【基金概況】 > 二、基金性質： > （一）設立依據："
+    # 下一個小標題另起一段,路徑換成新的小標題
+    founded = next(c for c in chunks if "114 年 5 月 15 日" in c.content)
+    last = founded.section.split(" > ")[-1]
+    assert last.startswith("（三）基金成立時間") and len(last) == 30  # 標題只取前 30 字
+    assert "設立依據" not in founded.content
+
+
+def test_index_text_includes_heading_path():
+    c = rag.Chunk("00981A", 13, "壹、【基金概況】 > （三）基金成立時間", "本基金成立於 114 年 5 月 15 日")
+    assert rag._index_text(c).startswith("壹、【基金概況】 > （三）基金成立時間\n")
+
+
 def test_chunk_never_crosses_pages_and_respects_max_chars():
     long_para = "字" * 1500
     pages = [_page("壹、【基金概況】", "", long_para), _page("下一頁")]

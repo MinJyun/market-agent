@@ -8,7 +8,7 @@
 - 回答符合 answer_match(答案關鍵值)
 - 回答有寫「第 N 頁」
 
-用法:uv run python scripts/eval_answers.py [--model qwen3:8b]
+用法:uv run python scripts/eval_answers.py [--model qwen3:8b] [--mode vector] [-k 3]
 需要:docker compose up -d、Ollama 在跑、已建好索引。結果另存 logs/eval-answers-<model>.jsonl。
 """
 
@@ -38,11 +38,12 @@ def grade(q: dict, record: dict) -> dict:
     }
 
 
-async def run(model: str) -> None:
+async def run(model: str, mode: str, k: int) -> None:
     questions = [json.loads(line) for line in open(ROOT / "eval" / "retrieval.jsonl", encoding="utf-8")]
-    params = StdioServerParameters(command=sys.executable, args=["-m", "market_agent.server"])
+    params = StdioServerParameters(command=sys.executable, args=["-m", "market_agent.server"],
+                                   env={**os.environ, "RAG_MODE": mode, "RAG_K": str(k)})
     client = ollama.Client(host=OLLAMA_URL)
-    out_path = ROOT / "logs" / f"eval-answers-{model.replace(':', '_')}.jsonl"
+    out_path = ROOT / "logs" / f"eval-answers-{model.replace(':', '_')}-{mode}-k{k}.jsonl"
     out_path.parent.mkdir(exist_ok=True)
     results = []
     async with stdio_client(params, errlog=open(os.devnull, "w")) as (read, write):
@@ -60,7 +61,9 @@ async def run(model: str) -> None:
 
     n = len(results)
     count = lambda key: sum(g[key] for _, _, g in results)
-    print(f"\n模型 {model}:答對 {count('correct')}/{n},有查文件 {count('used_tool')}/{n},註明頁碼 {count('cites_page')}/{n}")
+    seconds = sorted(r["seconds"] for _, r, _ in results)
+    print(f"\n模型 {model},搜尋 {mode},{k} 段;每題秒數中位數 {seconds[n // 2]}")
+    print(f"模型 {model}:答對 {count('correct')}/{n},有查文件 {count('used_tool')}/{n},註明頁碼 {count('cites_page')}/{n}")
     print(f"詳細紀錄:{out_path.relative_to(ROOT)}\n")
     print("| # | 問題 | 查詢字串 | 自動判定 | 回答(節錄) |")
     print("|---|---|---|---|---|")
@@ -76,7 +79,10 @@ async def run(model: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default="qwen3:8b")
-    asyncio.run(run(parser.parse_args().model))
+    parser.add_argument("--mode", default="hybrid_bm25", choices=["keyword", "bm25", "vector", "hybrid", "hybrid_bm25"])
+    parser.add_argument("-k", type=int, default=5)
+    args = parser.parse_args()
+    asyncio.run(run(args.model, args.mode, args.k))
 
 
 if __name__ == "__main__":

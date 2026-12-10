@@ -92,8 +92,12 @@ async def answer(session: ClientSession, client: ollama.Client, model: str, tool
         # num_ctx:Ollama 預設 4096,超過會從前面截掉且不報錯;文件搜尋回傳 5 段後實測到 4070,所以加大
         resp = client.chat(model=model, messages=messages, tools=tools, think=False,
                            options={"temperature": 0, "num_ctx": NUM_CTX})
+        # 分開記「讀 prompt」和「產生回答」的時間,才知道慢在哪一段
         record["llm_calls"].append({"prompt_tokens": resp.prompt_eval_count, "output_tokens": resp.eval_count,
-                                    "seconds": round((resp.total_duration or 0) / 1e9, 2)})
+                                    "seconds": round((resp.total_duration or 0) / 1e9, 2),
+                                    "load_seconds": round((resp.load_duration or 0) / 1e9, 2),
+                                    "prompt_seconds": round((resp.prompt_eval_duration or 0) / 1e9, 2),
+                                    "output_seconds": round((resp.eval_duration or 0) / 1e9, 2)})
         messages.append(resp.message)
         if not resp.message.tool_calls:
             record["answer"] = resp.message.content

@@ -69,6 +69,10 @@ def etf_holders(stock: q.Stock, date: q.Date = None) -> dict:
     return q.etf_holders(conn(), stock, date)
 
 
+RAG_MODE = os.environ.get("RAG_MODE", "hybrid_bm25")
+RAG_K = int(os.environ.get("RAG_K", "5"))
+
+
 @cache
 def pg():
     try:
@@ -85,8 +89,9 @@ def search_prospectus(
     """在主動式 ETF 的公開說明書裡搜尋相關段落:費用、基金經理人、投資策略與地區、保管銀行、
     成立日、風險等級、收益分配、申購買回規則等基金基本資料。
     回傳原文段落與 PDF 頁碼。持股、買賣超等數字請用其他工具。"""
-    # 段數固定 5,不開放給模型選:實測 qwen3:8b 會填 k=1,答案排第 2 段就漏掉
-    return rag.search_prospectus(pg(), query, etf, k=5)
+    # 段數與搜尋方式不開放給模型選(實測 qwen3:8b 會填 k=1,答案排第 2 段就漏掉);
+    # 由環境變數設定,方便評測比較不同組合
+    return rag.search_prospectus(pg(), query, etf, k=RAG_K, mode=RAG_MODE)
 
 
 def main() -> None:
