@@ -300,7 +300,7 @@ def search(conn, query: str, etf: str | None = None, k: int = 5, mode: str = "hy
              "content": rows[id_][4]} for i, id_ in enumerate(ids, start=1)]
 
 
-SOURCE = "統一投信官網公開說明書(2026-10-30 版)"
+SOURCE = "統一投信官網公開說明書(文件修訂日 2026-10-30;這是文件本身的日期,不是基金的成立日或任何基金資料)"
 
 
 def search_prospectus(conn, query: str, etf: str, k: int = 5, mode: str = "hybrid_bm25",
