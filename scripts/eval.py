@@ -96,7 +96,7 @@ def print_report(set_name: str, label: str, config: dict, summary: dict, results
         print(f"\n### 和 {baseline['label']} 比較:{len(changed)} 題結果不同\n")
         rank = {"wrong": 0, "abstain": 1, "correct": 2}
         for id_, before, after in changed:
-            arrow = "變好" if before and rank[after] > rank[before] else "變差"
+            arrow = "新題" if before is None else ("變好" if rank[after] > rank[before] else "變差")
             print(f"- {id_}:{LABELS.get(before, '新題')} → {LABELS[after]}({arrow})")
 
 

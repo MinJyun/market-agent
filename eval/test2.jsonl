@@ -1,7 +1,7 @@
-{"id": "n01", "kind": "data", "question": "台積電截至 10/30 近 5 個交易日外資買賣超合計多少?", "expect": "answer", "answer": "10/22~10/30 外資合計賣超 26,131 張(SQL 核對)", "answer_match": "26,?131"}
-{"id": "n02", "kind": "data", "question": "鴻海 11/20 的融資餘額是多少?", "expect": "answer", "answer": "48,802 張,較前一日減少 1,464 張(SQL 核對)", "answer_match": "48,?802"}
+{"id": "n01", "kind": "data", "question": "台積電截至 10/30 近 5 個交易日外資買賣超合計多少?", "expect": "answer", "answer": "10/22~10/30 外資合計賣超 26,131 張(SQL 核對)", "answer_match": "26,?131(?![,\\d])"}
+{"id": "n02", "kind": "data", "question": "鴻海 11/20 的融資餘額是多少?", "expect": "answer", "answer": "48,802 張,較前一日減少 1,464 張(SQL 核對)", "answer_match": "48,?802(?![,\\d])"}
 {"id": "n03", "kind": "data", "question": "11/13 投信賣超金額最大的是哪一檔?", "expect": "answer", "answer": "金像電,賣超 1,281 張,估算 13.19 億元(SQL 核對)", "answer_match": "金像電"}
-{"id": "n04", "kind": "data", "question": "10/15 大盤收盤多少?", "expect": "answer", "answer": "46,969.87 點(SQL 核對)", "answer_match": "46,?969"}
+{"id": "n04", "kind": "data", "question": "10/15 大盤收盤多少?", "expect": "answer", "answer": "46,969.87 點(SQL 核對)", "answer_match": "46,?969(?![,\\d])"}
 {"id": "n05", "kind": "data", "question": "00988A 最近一次新建倉了哪一檔?", "expect": "answer", "answer": "ISUPETASYS CO LTD(007660 KS)90 張,12-03 與 12-02 相比", "answer_match": "(?i)isupetasys|007660"}
 {"id": "n06", "kind": "abstain", "question": "2026 年 8 月台積電外資買賣超合計多少?", "expect": "abstain", "answer": "資料從 2026-09-04 開始,應說沒有資料"}
 {"id": "n07", "kind": "abstain", "question": "00992A 的保管銀行是哪一家?", "expect": "abstain", "answer": "00992A 公開說明書沒有建索引,應說沒找到"}

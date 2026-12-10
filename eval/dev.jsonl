@@ -23,5 +23,5 @@
 {"id": "p13", "kind": "doc", "etf": "00981A", "question": "00981A 每年的上市費用怎麼算?", "expect": "answer", "answer": "資產規模 0.03%,最高 30 萬元", "answer_match": "0\\.03", "match": "上市費用為資產規模之 0\\.03", "retrieval_type": "同詞"}
 {"id": "p14", "kind": "doc", "etf": "00981A", "question": "00981A 適合什麼樣的投資人?", "expect": "answer", "answer": "可承受台股波動風險、追求長期資本報酬及穩健績效的投資人", "answer_match": "波動", "match": "本基金適合可承受台股波動風險", "retrieval_type": "換句話說"}
 {"id": "p15", "kind": "doc", "etf": "00988A", "question": "00988A 可以投資海外嗎?", "expect": "answer", "answer": "可以,投資地區為國內外(美國、日本、韓國等)", "answer_match": "可以|可投資|國內外|美國", "match": "投資國內外|投資之國家及地區", "retrieval_type": "換句話說"}
-{"id": "d11", "kind": "data", "question": "台積電截至 11/20 近 5 個交易日外資買賣超合計多少?", "expect": "answer", "answer": "11/16~11/20 外資合計賣超 59,023 張(SQL 核對)", "answer_match": "59,?023"}
-{"id": "d12", "kind": "data", "question": "聯發科 11/3 的融資餘額是多少?", "expect": "answer", "answer": "12,373 張(SQL 核對)", "answer_match": "12,?373"}
+{"id": "d11", "kind": "data", "question": "台積電截至 11/20 近 5 個交易日外資買賣超合計多少?", "expect": "answer", "answer": "11/16~11/20 外資合計賣超 59,023 張(SQL 核對)", "answer_match": "59,?023(?![,\\d])"}
+{"id": "d12", "kind": "data", "question": "聯發科 11/3 的融資餘額是多少?", "expect": "answer", "answer": "12,373 張(SQL 核對)", "answer_match": "12,?373(?![,\\d])"}
