@@ -313,8 +313,11 @@ def search_prospectus(conn, query: str, etf: str, k: int = 5, mode: str = "hybri
     return {
         "etf": etf, "source": SOURCE,
         "results": [{"page": r["page"], "section": r["section"], "content": r["content"]} for r in results],
+        # v1.1 評測發現模型會把「經理公司」當成保管機構、把投信公司設立日當成基金成立日,所以加第二句
         "note": "以下是公開說明書原文段落,依相關程度排序。只能根據段落內容回答並註明頁碼;"
-                "段落裡沒有答案就說公開說明書中沒找到,不要推測。",
+                "段落裡沒有答案就說公開說明書中沒找到,不要推測。"
+                "注意段落描述的對象:公開說明書裡同時有「本基金」「經理公司(投信)」「基金保管機構(銀行)」,"
+                "只採用講到使用者所問對象的句子,對象不同就不能拿來回答。",
     }
 
 
