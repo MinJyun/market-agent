@@ -1,4 +1,4 @@
-"""比較三種搜尋方式(vector / keyword / hybrid)在 eval/retrieval.jsonl 上的命中率。
+"""比較各種搜尋方式在題庫(eval/dev.jsonl 或 test.jsonl)文件題上的命中率。只用有 match 欄位的題目。
 
 命中的定義:回傳的段落裡,有一段(去掉多餘空白後)符合題目的 match 正規表示式。
 - hit@k:前 k 段內有命中的題數
@@ -6,7 +6,7 @@
 
 分兩種情況跑:指定 etf(工具會這樣用)與不指定(三份文件格式幾乎一樣,看會不會找錯文件)。
 
-用法:uv run python scripts/eval_retrieval.py
+用法:uv run python scripts/eval_retrieval.py [--set test]
 需要:docker compose up -d、Ollama 在跑、已建好索引。
 """
 
@@ -25,13 +25,18 @@ K = 5
 
 def first_hit(results: list[dict], etf: str, pattern: re.Pattern) -> int | None:
     for r in results:
-        if r["etf"] == etf and pattern.search(re.sub(r"\s+", " ", r["content"])):
+        # 模型看到的是標題路徑 + 內文,所以兩者一起比對
+        if r["etf"] == etf and pattern.search(re.sub(r"\s+", " ", f"{r['section']}\n{r['content']}")):
             return r["rank"]
     return None
 
 
 def main() -> None:
-    questions = [json.loads(line) for line in open(ROOT / "eval" / "retrieval.jsonl", encoding="utf-8")]
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--set", default="dev", choices=["dev", "test"])
+    rows = [json.loads(line) for line in open(ROOT / "eval" / f"{parser.parse_args().set}.jsonl", encoding="utf-8")]
+    questions = [q for q in rows if "match" in q]
     conn, client = rag.connect(), ollama.Client()
     detail = {}
     print(f"題數 {len(questions)},每題取前 {K} 段\n")
@@ -54,7 +59,7 @@ def main() -> None:
     print("|---|---|---|" + "---|" * len(cols))
     for i, q in enumerate(questions):
         cells = [str(detail[c][i] or "-") for c in cols]
-        print(f"| {q['id']} | {q['type']} | {q['question']} | " + " | ".join(cells) + " |")
+        print(f"| {q['id']} | {q.get('retrieval_type', q['kind'])} | {q['question']} | " + " | ".join(cells) + " |")
 
 
 if __name__ == "__main__":

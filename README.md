@@ -82,6 +82,15 @@ v1.1 改成依「壹、> 一、> (一)」三層標題切段,段落從平均約 4
 
 只看答對率會選到向量,但它多了兩題「答錯但很肯定」(把經理公司當成保管機構等)。金融資料寧可回答「沒找到」,所以採用混合搜尋,並在工具回傳裡提醒模型確認段落講的對象。
 
+**v2:開發集 / 測試集**:調整程式時只看開發集;測試集 24 題寫好就凍結,只在版本定案後跑。詳見 [docs/spec-v2.md](docs/spec-v2.md)。
+
+| v1.1 | 答對 | 不知道 | 答錯 | 文件題答對 |
+|---|---|---|---|---|
+| 開發集(25 題) | 22 | 3 | 0 | 12/15 |
+| **測試集(24 題,沒看過)** | **18** | 4 | **2** | **6/11** |
+
+籌碼題兩邊都全對(查詢範本是寫死的);文件題在新題目上明顯變差,顯示 v1 的調整有部分過擬合。例如「把經理公司當成保管機構」在開發集用提示詞修好了,測試集又出現同一類錯誤。
+
 ## 使用方式
 
 需要 [uv](https://docs.astral.sh/uv/) 與 [Ollama](https://ollama.com/);文件搜尋另需 Docker 與 pdftotext(poppler)。
@@ -103,6 +112,7 @@ ollama pull bge-m3
 docker compose up -d --wait
 uv run market-agent-index             # 建索引,約 1–2 分鐘
 uv run python scripts/eval_retrieval.py   # 比較 5 種搜尋方式
+uv run python scripts/eval.py --set dev --label mytest   # 端到端評測(答對 / 不知道 / 答錯)
 ```
 
 - 預設讀 `fixtures/sample.db`(2026-09-04~2026-12-04、21 檔股票的樣本)。要用完整資料:`MARKET_DB=/path/to/market.db`。
@@ -137,5 +147,5 @@ uv run python scripts/eval_retrieval.py   # 比較 5 種搜尋方式
 ## 接下來
 
 - ~~v1:對 ETF 公開說明書做 RAG(pgvector,比較向量與混合搜尋)~~ 已完成;下一步是 reranker,解決「相關但沒有答案」的段落。
-- v2:擴充題庫(含沒看過的題目)、自動評分、改 prompt 或模型時跑回歸。
+- ~~v2:擴充題庫(含沒看過的題目)、自動評分、版本比較~~ 已完成;下一步依 spec-v2 第七節修正,修完要換新的測試集。
 - v3:Docker、本機 K8s(kind)、OpenTelemetry 追蹤每次 LLM 呼叫的延遲與 token。

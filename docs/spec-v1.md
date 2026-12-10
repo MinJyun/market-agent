@@ -51,9 +51,9 @@ v0 只能回答「數字」(買賣超、持股變化),答不了「規則」。�
 | `scripts/fetch_docs.py` | 下載統一投信 3 份公開說明書到 `data/pdf/`(不進 git) |
 | `src/market_agent/rag.py` | 抽文字、切段、建索引、5 種搜尋方式 |
 | `server.py` 的 `search_prospectus` | MCP 工具,固定用最好的設定 |
-| `eval/retrieval.jsonl` | 15 題評測題,附標準答案與比對規則 |
+| `eval/retrieval.jsonl` | 15 題評測題,附標準答案與比對規則(v2 起併入 `eval/dev.jsonl` 的 p01–p15) |
 | `scripts/eval_retrieval.py` | 檢索評測:5 種搜尋方式 × 是否指定 ETF |
-| `scripts/eval_answers.py` | 端到端評測:模型實際回答,自動初判 |
+| `scripts/eval_answers.py` | 端到端評測:模型實際回答,自動初判(v2 起由 `scripts/eval.py` 取代) |
 | `tests/test_rag.py` | 8 個測試(5 個純函式、3 個需要資料庫) |
 
 ## 三、資料
@@ -120,7 +120,7 @@ v0 只能回答「數字」(買賣超、持股變化),答不了「規則」。�
 
 ## 六、評測結果
 
-題目：`eval/retrieval.jsonl`，共 15 題，3 檔 ETF 各 5 題。分兩類：
+題目：`eval/retrieval.jsonl`（v2 起併入 `eval/dev.jsonl`），共 15 題，3 檔 ETF 各 5 題。分兩類：
 - **同詞**（8 題）：問題用的詞和文件一樣，例如「經理費」。
 - **換句話說**（7 題）：問題用的詞和文件不同，例如問「管理費」、文件寫「經理費」；問「誰在操盤」、文件寫「基金經理人」。
 
@@ -256,7 +256,7 @@ uv run market-agent-index                # 建索引,約 1–2 分鐘(Ollama 要
 # 試搜尋 / 評測
 uv run market-agent-index --search "經理費" --etf 00981A --mode hybrid_bm25
 uv run python scripts/eval_retrieval.py
-uv run python scripts/eval_answers.py    # 約 7 分鐘
+uv run python scripts/eval.py --set dev --label mytest   # v2 起的端到端評測(原 eval_answers.py)
 
 # 問問題
 uv run market-agent "00981A 的經理費怎麼收?"

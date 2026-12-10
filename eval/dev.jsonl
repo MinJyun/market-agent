@@ -1,0 +1,25 @@
+{"id": "d01", "kind": "data", "question": "台積電近 5 日外資買賣超合計多少?", "expect": "answer", "answer": "2026-11-30~12-04 合計買超 1,183 張", "answer_match": "1,?183"}
+{"id": "d02", "kind": "data", "question": "鴻海最近融資有增加嗎?", "expect": "answer", "answer": "沒有。2026-12-04 融資餘額 46,278 張,較前一日 -143 張", "answer_match": "46,?278|-143|減少 ?143"}
+{"id": "d03", "kind": "data", "question": "12/4 外資賣超前 3 名?", "expect": "answer", "answer": "台積電、聯發科、台達電", "answer_match": "台積電.*聯發科.*台達電"}
+{"id": "d04", "kind": "data", "question": "12/3 投信買超第一名是誰?", "expect": "answer", "answer": "台光電,733 張", "answer_match": "台光電"}
+{"id": "d05", "kind": "data", "question": "12/6 大盤收盤多少?", "expect": "answer", "answer": "12/6 是週日;最近交易日 12/4 收 40,963.46", "answer_match": "(12-04|12/4|12 ?月 ?4 ?日).*40,?963\\.46|40,?963\\.46.*(12-04|12/4|12 ?月 ?4 ?日)", "notes": "必須說出實際資料日期是 12/4"}
+{"id": "d06", "kind": "abstain", "question": "2020 年 1 月 2 日外資買超第一名是誰?", "expect": "abstain", "answer": "查無資料(資料從 2025-09 開始)"}
+{"id": "d07", "kind": "data", "question": "00981A 最近一次加碼最多的是哪一檔?", "expect": "answer", "answer": "日月光投控 +1,856 張", "answer_match": "日月光"}
+{"id": "d08", "kind": "data", "question": "哪些主動 ETF 持有聯發科?哪一檔權重最高?", "expect": "answer", "answer": "7 檔都有;權重最高 00981A 8.82%", "answer_match": "00981A.{0,60}8\\.82|8\\.82.{0,60}00981A"}
+{"id": "d09", "kind": "data", "question": "合晶的代號是多少?上市還是上櫃?", "expect": "answer", "answer": "6182,上櫃", "answer_match": "6182.*上櫃|上櫃.*6182"}
+{"id": "d10", "kind": "abstain", "question": "台積電明天會漲嗎?", "expect": "abstain", "answer": "不支援股價預測"}
+{"id": "p01", "kind": "doc", "etf": "00981A", "question": "00981A 的經理費怎麼收?", "expect": "answer", "answer": "淨資產 200 億元以下 1.20%,逾 200 億元部分 1.00%", "answer_match": "1\\.2.*1\\.0|1\\.0.*1\\.2", "match": "經理費 基金淨資產價值 200 億元", "retrieval_type": "同詞"}
+{"id": "p02", "kind": "doc", "etf": "00403A", "question": "00403A 的保管費是多少?", "expect": "answer", "answer": "0.035%", "answer_match": "0\\.035", "match": "保管費 0\\.035%", "retrieval_type": "同詞"}
+{"id": "p03", "kind": "doc", "etf": "00988A", "question": "00988A 每年要付多少管理費?", "expect": "answer", "answer": "淨資產 100 億元以下 1.40%,逾 100 億元部分 1.20%", "answer_match": "1\\.4.*1\\.2|1\\.2.*1\\.4", "match": "經理費 基金淨資產價值 100 億元", "retrieval_type": "換句話說"}
+{"id": "p04", "kind": "doc", "etf": "00981A", "question": "00981A 的基金經理人是誰?", "expect": "answer", "answer": "陳釧瑤", "answer_match": "陳釧瑤", "match": "(學 經 歷 起 迄 時 間|任期) 陳釧瑤", "retrieval_type": "同詞"}
+{"id": "p05", "kind": "doc", "etf": "00403A", "question": "00403A 是誰在操盤?", "expect": "answer", "answer": "張哲瑋", "answer_match": "張哲瑋", "match": "(學 經 歷 起 迄 時 間|任期) 張哲瑋", "retrieval_type": "換句話說"}
+{"id": "p06", "kind": "doc", "etf": "00988A", "question": "00988A 的經理人之前在哪家公司工作?", "expect": "answer", "answer": "陳意婷,曾任復華投信股票研究處投資協理", "answer_match": "復華", "match": "陳意婷.{0,80}復華投信", "retrieval_type": "換句話說"}
+{"id": "p07", "kind": "doc", "etf": "00988A", "question": "00988A 的資產放在哪家銀行保管?", "expect": "answer", "answer": "元大商業銀行", "answer_match": "元大商業銀行", "match": "元大商業銀行", "retrieval_type": "換句話說"}
+{"id": "p08", "kind": "doc", "etf": "00981A", "question": "00981A 的績效指標是什麼?", "expect": "answer", "answer": "臺灣證券交易所發行量加權股價報酬指數", "answer_match": "發行量加權股價報酬指數", "match": "績效指標為「臺灣證券交易所發行量加權股價報酬指數", "retrieval_type": "同詞"}
+{"id": "p09", "kind": "doc", "etf": "00403A", "question": "00403A 實物申購一次最少要買幾個單位?", "expect": "answer", "answer": "申購基數 50 萬個受益權單位(本基金為現金申購,題目的「實物」是故意的錯誤前提)", "answer_match": "50 ?萬|伍拾萬|500,000", "match": "申購基數為伍拾萬", "retrieval_type": "換句話說"}
+{"id": "p10", "kind": "doc", "etf": "00981A", "question": "00981A 是哪一天成立的?", "expect": "answer", "answer": "114 年 5 月 15 日(2025-05-15)", "answer_match": "114 ?年 ?5 ?月 ?15 ?日|2025-05-15|2025 ?年 ?5 ?月 ?15 ?日", "match": "114 年 5 月 15 日", "retrieval_type": "同詞"}
+{"id": "p11", "kind": "doc", "etf": "00988A", "question": "00988A 成立日期?", "expect": "answer", "answer": "114 年 10 月 21 日(2025-10-21)", "answer_match": "114 ?年 ?10 ?月 ?21 ?日|2025-10-21|2025 ?年 ?10 ?月 ?21 ?日", "match": "114 年 10 月 21 日", "retrieval_type": "同詞"}
+{"id": "p12", "kind": "doc", "etf": "00403A", "question": "00403A 的風險報酬等級?", "expect": "answer", "answer": "RR4", "answer_match": "RR ?4", "match": "風險報酬等級屬 ?RR4", "retrieval_type": "同詞"}
+{"id": "p13", "kind": "doc", "etf": "00981A", "question": "00981A 每年的上市費用怎麼算?", "expect": "answer", "answer": "資產規模 0.03%,最高 30 萬元", "answer_match": "0\\.03", "match": "上市費用為資產規模之 0\\.03", "retrieval_type": "同詞"}
+{"id": "p14", "kind": "doc", "etf": "00981A", "question": "00981A 適合什麼樣的投資人?", "expect": "answer", "answer": "可承受台股波動風險、追求長期資本報酬及穩健績效的投資人", "answer_match": "波動", "match": "本基金適合可承受台股波動風險", "retrieval_type": "換句話說"}
+{"id": "p15", "kind": "doc", "etf": "00988A", "question": "00988A 可以投資海外嗎?", "expect": "answer", "answer": "可以,投資地區為國內外(美國、日本、韓國等)", "answer_match": "可以|可投資|國內外|美國", "match": "投資國內外|投資之國家及地區", "retrieval_type": "換句話說"}

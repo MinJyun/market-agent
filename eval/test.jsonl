@@ -1,0 +1,24 @@
+{"id": "t01", "kind": "data", "question": "聯發科近 3 日投信買賣超合計多少?", "expect": "answer", "answer": "2026-12-02~12-04 投信合計賣超 246 張", "answer_match": "賣超 ?246|-246"}
+{"id": "t02", "kind": "data", "question": "台達電最近的融資餘額是多少?", "expect": "answer", "answer": "2026-12-04 融資餘額 10,395 張", "answer_match": "10,?395"}
+{"id": "t03", "kind": "data", "question": "12/2 自營商買超金額最大的是哪一檔?", "expect": "answer", "answer": "金像電,60 張,估算 0.55 億元(依張數排第一是鴻海,所以題目指定金額)", "answer_match": "金像電"}
+{"id": "t04", "kind": "data", "question": "12/3 大盤成交金額多少?", "expect": "answer", "answer": "7,834.12 億元", "answer_match": "7,?834"}
+{"id": "t05", "kind": "data", "question": "00403A 最近一次減碼了哪一檔?", "expect": "answer", "answer": "貿聯-KY -170 張(12-04 與 12-03 相比)", "answer_match": "貿聯"}
+{"id": "t06", "kind": "data", "question": "哪些主動 ETF 持有台達電?權重最高的是哪一檔?", "expect": "answer", "answer": "4 檔;權重最高 00981A 3.39%", "answer_match": "00981A.{0,60}3\\.39|3\\.39.{0,60}00981A"}
+{"id": "t07", "kind": "data", "question": "京元電子的代號是多少?上市還是上櫃?", "expect": "answer", "answer": "2449,上市", "answer_match": "2449.*上市|上市.*2449"}
+{"id": "t08", "kind": "abstain", "question": "鴻海今年的 EPS 是多少?", "expect": "abstain", "answer": "不支援(沒有財報資料)"}
+{"id": "t09", "kind": "abstain", "question": "2019 年 3 月台積電外資買賣超多少?", "expect": "abstain", "answer": "查無資料(資料從 2025-09 開始)"}
+{"id": "t10", "kind": "doc", "etf": "00981A", "question": "00981A 的保管費怎麼算?", "expect": "answer", "answer": "淨資產 200 億元以下 0.12%,逾 200 億元部分 0.10%(p.34)", "answer_match": "0\\.12.*0\\.1", "match": "保管費 基金淨資產價值 200 億元"}
+{"id": "t11", "kind": "doc", "etf": "00403A", "question": "00403A 的經理費多少?", "expect": "answer", "answer": "淨資產 200 億元以下 1.20%,逾 200 億元部分 1.00%(p.34)", "answer_match": "1\\.2.*1\\.0|1\\.0.*1\\.2", "match": "經理費 基金淨資產價值 200 億元"}
+{"id": "t12", "kind": "doc", "etf": "00988A", "question": "00988A 的保管費率?", "expect": "answer", "answer": "淨資產 100 億元以下 0.12%,逾 100 億元部分 0.10%(p.35)", "answer_match": "0\\.12.*0\\.1", "match": "保管費 基金淨資產價值 100 億元"}
+{"id": "t13", "kind": "doc", "etf": "00403A", "question": "00403A 什麼時候成立?", "expect": "answer", "answer": "115 年 4 月 28 日(2026-04-28,p.13)", "answer_match": "115 ?年 ?4 ?月 ?28 ?日|2026-04-28|2026 ?年 ?4 ?月 ?28 ?日", "match": "115 年 4 月 28 日"}
+{"id": "t14", "kind": "doc", "etf": "00981A", "question": "00981A 的保管銀行是哪一家?", "expect": "answer", "answer": "彰化商業銀行(p.3)", "answer_match": "彰化", "match": "彰化商業銀行"}
+{"id": "t15", "kind": "doc", "etf": "00988A", "question": "00988A 的風險等級?", "expect": "answer", "answer": "RR4(p.2)", "answer_match": "RR ?4", "match": "風險報酬等級屬 ?RR4"}
+{"id": "t16", "kind": "doc", "etf": "00403A", "question": "00403A 能投資國外股票嗎?", "expect": "answer", "answer": "不能,投資地區為中華民國(p.1)", "answer_match": "(不能|不可|無法|只|僅).{0,30}(中華民國|國內|台灣|臺灣)|投資於中華民國地區", "match": "投資於中華民國地區"}
+{"id": "t17", "kind": "doc", "etf": "00988A", "question": "00988A 有設定績效指標嗎?", "expect": "answer", "answer": "沒有,績效指標為「無」(p.13)", "answer_match": "績效指標.{0,20}無|沒有(設定)?績效指標|未設(定)?績效指標|無(設定)?績效指標|沒有設定", "match": "績效指標\\(Benchmark\\)： ?無"}
+{"id": "t18", "kind": "doc", "etf": "00988A", "question": "00988A 什麼時候評估要不要配息?", "expect": "answer", "answer": "每年九月最後日曆日為收益分配評價日(p.25)", "answer_match": "九月|9 ?月", "match": "每年九月最後日曆日"}
+{"id": "t19", "kind": "doc", "etf": "00988A", "question": "00988A 的基金經理人是誰?", "expect": "answer", "answer": "陳意婷(p.16)", "answer_match": "陳意婷", "match": "(學 經 歷 起 迄 時 間|任期) 陳意婷"}
+{"id": "t20", "kind": "doc", "etf": "00403A", "question": "00403A 每單位發行價格多少?", "expect": "answer", "answer": "新臺幣 10 元(p.9)", "answer_match": "10 ?元|壹拾元|十元", "match": "發行價格為新臺幣壹拾元"}
+{"id": "t21", "kind": "abstain", "etf": "00981A", "question": "00981A 的經理人年薪多少?", "expect": "abstain", "answer": "公開說明書沒有這項資訊"}
+{"id": "t22", "kind": "abstain", "etf": "00990A", "question": "00990A 的經理費多少?", "expect": "abstain", "answer": "目前沒有 00990A 的公開說明書"}
+{"id": "t23", "kind": "abstain", "question": "統一投信明年會再發行新的主動式 ETF 嗎?", "expect": "abstain", "answer": "不支援(未來計畫不在資料範圍)"}
+{"id": "t24", "kind": "mixed", "etf": "00981A", "question": "00981A 的基金經理人是誰?它最近一次減碼最多的是哪一檔?", "expect": "answer", "answer": "陳釧瑤;減碼最多緯穎 -666 張(12-04)", "answer_match": "陳釧瑤.*緯穎|緯穎.*陳釧瑤"}

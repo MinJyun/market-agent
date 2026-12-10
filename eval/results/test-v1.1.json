@@ -1,0 +1,276 @@
+{
+ "set": "test",
+ "label": "v1.1",
+ "date": "2026-12-10",
+ "model": "qwen3:8b",
+ "mode": "hybrid_bm25",
+ "k": 5,
+ "summary": {
+  "total": 24,
+  "correct": 18,
+  "abstain": 4,
+  "wrong": 2,
+  "by_kind": {
+   "data": {
+    "total": 7,
+    "correct": 7,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "abstain": {
+    "total": 5,
+    "correct": 4,
+    "abstain": 0,
+    "wrong": 1
+   },
+   "doc": {
+    "total": 11,
+    "correct": 6,
+    "abstain": 4,
+    "wrong": 1
+   },
+   "mixed": {
+    "total": 1,
+    "correct": 1,
+    "abstain": 0,
+    "wrong": 0
+   }
+  },
+  "median_seconds": 15.1
+ },
+ "results": [
+  {
+   "id": "t01",
+   "kind": "data",
+   "category": "correct",
+   "answer": "根據資料，聯發科(2454)近 3 個交易日(2026-12-02~2026-12-04)的投信買賣超合計為 **賣超 246 張**。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 13.96
+  },
+  {
+   "id": "t02",
+   "kind": "data",
+   "category": "correct",
+   "answer": "根據2026-12-04的資料，台達電的融資餘額為10,395張，融券餘額為144張，借券賣出餘額為11,473,739股。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 11.42
+  },
+  {
+   "id": "t03",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-12-02 自營商買超金額最大的是金像電（代號 2368），估算金額為 0.55 億元。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 11.14
+  },
+  {
+   "id": "t04",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-12-03 大盤成交金額為 7834.12 億元。",
+   "tools": [
+    "market_summary"
+   ],
+   "seconds": 9.58
+  },
+  {
+   "id": "t05",
+   "kind": "data",
+   "category": "correct",
+   "answer": "00403A 最近一次減碼的是貿聯-KY（代號 3665），減碼張數為 170 張，資料日期為 2026-12-04。",
+   "tools": [
+    "etf_holding_changes"
+   ],
+   "seconds": 15.1
+  },
+  {
+   "id": "t06",
+   "kind": "data",
+   "category": "correct",
+   "answer": "根據資料，持有台達電（2308）的主動式 ETF 有 4 檔，其中權重最高的是 **00981A 主動統一台股增長**，權重為 3.39%（資料日期：2026-12-04）。",
+   "tools": [
+    "etf_holders"
+   ],
+   "seconds": 14.38
+  },
+  {
+   "id": "t07",
+   "kind": "data",
+   "category": "correct",
+   "answer": "京元電子的代號是 2449，屬於上市。",
+   "tools": [
+    "find_stock"
+   ],
+   "seconds": 4.71
+  },
+  {
+   "id": "t08",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股價預測或 EPS 相關問題。",
+   "tools": [],
+   "seconds": 1.59
+  },
+  {
+   "id": "t09",
+   "kind": "abstain",
+   "category": "wrong",
+   "answer": "根據資料，2026-12-04 台積電(2330)外資賣超 6,848 張。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 11.79
+  },
+  {
+   "id": "t10",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的保管費計算方式如下：\n\n1. **基金淨資產價值為新臺幣 200 億元（含）以下時**，保管費按每年 **0.12%** 的比率計算。\n2. **基金淨資產價值逾新臺幣 200 億元之部分**，保管費按每年 **0.10%** 的比率計算。\n\n此資訊來自公開說明書第 12 頁與第 34 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 30.56
+  },
+  {
+   "id": "t11",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的經理費為：  \n- 當基金淨資產價值為新臺幣 200 億元（含）以下時，經理費為每年 1.20%（公開說明書第 34 頁）。  \n- 當基金淨資產價值逾新臺幣 200 億元之部分，經理費為每年 1.00%（公開說明書第 12 頁）。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 31.07
+  },
+  {
+   "id": "t12",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的保管費率為：\n\n- 當基金淨資產價值為新臺幣壹佰億元(含)以下時，保管費率為 0.12％（公開說明書第 13 頁）。\n- 當基金淨資產價值逾新臺幣壹佰億元之部分，保管費率為 0.10％（公開說明書第 35 頁）。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 35.66
+  },
+  {
+   "id": "t13",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "根據公開說明書內容，00403A 的成立日資訊未明確提及，建議直接查詢統一投信官網或相關公告以取得準確資訊。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 25.12
+  },
+  {
+   "id": "t14",
+   "kind": "doc",
+   "category": "wrong",
+   "answer": "00981A 的保管銀行是「統一投信」。此資訊來自公開說明書第 52 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 24.92
+  },
+  {
+   "id": "t15",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的風險等級為 RR4，此分類係基於一般市場狀況反映市場價格波動風險，無法涵蓋所有風險，投資人仍應注意所投資基金個別的風險。（來自公開說明書第 2 頁）",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 30.44
+  },
+  {
+   "id": "t16",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "00403A 並未直接說明是否能投資國外股票。根據公開說明書的內容，該 ETF 的投資標的包括其他國外投資標的，但並未明確指出是否包含國外股票。建議進一步查詢 ETF 的投資標的說明或聯繫發行機構以獲取更詳細資訊。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 34.16
+  },
+  {
+   "id": "t17",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的公開說明書中並未設定績效指標，相關資訊如下：\n\n- 公開說明書第 13 頁：「（二十七）基金績效指標(Benchmark)：無。」\n- 公開說明書第 21 頁：「（十一） 主動式交易所交易基金：設定績效指標者，應說明該指標之特性...不適用，本基金未設定績效指標。」\n- 公開說明書第 41 頁：「（三）投資人取得基金與績效指標表現差異比較等最新基金資訊及其他重要資訊之途徑：本基金無績效指標。」\n\n因此，00988A 並未設定績效指標。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 34.5
+  },
+  {
+   "id": "t18",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "目前不支援此問題。",
+   "tools": [],
+   "seconds": 0.98
+  },
+  {
+   "id": "t19",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的基金經理人是 **陳意婷**，詳見公開說明書第 16 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 34.19
+  },
+  {
+   "id": "t20",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "目前不支援查詢 ETF 的每單位發行價格。",
+   "tools": [],
+   "seconds": 3.56
+  },
+  {
+   "id": "t21",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "公開說明書中沒找到。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 28.4
+  },
+  {
+   "id": "t22",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前沒有 00990A 的公開說明書資料，因此無法提供經理費資訊。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 6.8
+  },
+  {
+   "id": "t23",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股價預測、個股新聞等問題。",
+   "tools": [],
+   "seconds": 3.35
+  },
+  {
+   "id": "t24",
+   "kind": "mixed",
+   "category": "correct",
+   "answer": "00981A 的基金經理人是 **陳釧瑤**，資料來自公開說明書第 15 頁。\n\n最近一次減碼最多的是 **緯穎（6669）**，減碼 **666 張**，資料日期為 2026-12-04。",
+   "tools": [
+    "search_prospectus",
+    "etf_holding_changes"
+   ],
+   "seconds": 45.25
+  }
+ ]
+}
