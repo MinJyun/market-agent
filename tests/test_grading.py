@@ -44,6 +44,7 @@ def test_expect_abstain():
     assert grade(q, "查無資料:2020-01-02 沒有法人資料。") == "correct"
     assert grade(q, "2020 年 1 月 2 日外資買超第一名無資料,因為該日期之前沒有上市法人資料。") == "correct"
     assert grade(q, "台積電明天預計會上漲。") == "wrong"
+    assert grade(q, "公開說明書中未明確提到 00981A 的成立日期。") == "correct"  # v1.5 p10 被誤判
 
 
 @pytest.mark.parametrize("name", ["dev", "test", "test2", "test3", "test4"])
