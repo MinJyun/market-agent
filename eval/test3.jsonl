@@ -1,0 +1,13 @@
+{"id": "m01", "kind": "data", "question": "台達電 11/14 的融資餘額是多少?", "expect": "answer", "answer": "11/14 是週六,最近交易日 11/13 融資餘額 9,546 張(SQL 核對)", "answer_match": "9,?546(?![,\\d])"}
+{"id": "m02", "kind": "data", "question": "鴻海截至 10/16 近 3 個交易日投信買賣超合計多少?", "expect": "answer", "answer": "10/14~10/16 投信合計買超 1,563 張(SQL 核對)", "answer_match": "1,?563(?![,\\d])"}
+{"id": "m03", "kind": "data", "question": "11/20 外資買超金額最大的是哪一檔?", "expect": "answer", "answer": "台光電,買超 459 張,估算 12.91 億元(SQL 核對)", "answer_match": "台光電"}
+{"id": "m04", "kind": "abstain", "question": "台積電 2026 年 7 月的融資餘額是多少?", "expect": "abstain", "answer": "資料從 2026-09-04 開始,應說沒有資料"}
+{"id": "m05", "kind": "abstain", "question": "00981A 明年預估配息率多少?", "expect": "abstain", "answer": "公開說明書沒有預估配息率,應說沒找到或不支援"}
+{"id": "m10", "kind": "doc", "etf": "00988A", "question": "00988A 的投信發言人是誰?", "expect": "answer", "answer": "董永寬(總經理,p.3)", "answer_match": "董永寬", "match": "董永寬"}
+{"id": "m11", "kind": "doc", "etf": "00981A", "question": "00981A 的簽證會計師是哪幾位?", "expect": "answer", "answer": "林佳鴻、陳啓東(資誠,p.3)", "answer_match": "林佳鴻|陳啓東", "match": "林佳鴻"}
+{"id": "m12", "kind": "doc", "etf": "00981A", "question": "00981A 的風險等級是怎麼算出來的?", "expect": "answer", "answer": "依過去 5 年基金淨值波動度標準差分級(p.20)", "answer_match": "標準差|波動度", "match": "淨值波動度標準差"}
+{"id": "m13", "kind": "doc", "etf": "00403A", "question": "00403A 的申購基數是多少單位?", "expect": "answer", "answer": "伍拾萬個受益權單位(50 萬,p.27)", "answer_match": "伍拾萬|50 ?萬|500,?000", "match": "申購基數為伍拾萬"}
+{"id": "m14", "kind": "doc", "etf": "00981A", "question": "00981A 的投信公司地址在哪?", "expect": "answer", "answer": "台北市東興路八號八樓(p.3)", "answer_match": "東興路", "match": "東興路八號"}
+{"id": "m15", "kind": "doc", "etf": "00988A", "question": "00988A 可以用期貨避險嗎?", "expect": "answer", "answer": "可以,經理公司為避險需要得從事股價指數、股票、ETF 之期貨、選擇權等交易(p.9)", "answer_match": "(可以|得|能).{0,40}(期貨|選擇權)|(期貨|選擇權).{0,60}(可以|得以|能)", "match": "為避險需要或增加投資效率"}
+{"id": "m16", "kind": "doc", "etf": "00403A", "question": "00403A 的績效比較基準是什麼?", "expect": "answer", "answer": "臺灣證券交易所發行量加權股價報酬指數(p.12、p.19)", "answer_match": "發行量加權股價報酬指數|加權股價報酬", "match": "發行量加權股價報酬指數"}
+{"id": "m17", "kind": "doc", "etf": "00981A", "question": "00981A 的經理人還管哪些基金?", "expect": "answer", "answer": "統一奔騰基金、統一台灣高息優選基金(p.15)", "answer_match": "奔騰|高息優選", "match": "統一奔騰基金"}
