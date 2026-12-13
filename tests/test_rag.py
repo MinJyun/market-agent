@@ -116,3 +116,10 @@ def test_search_prospectus_unindexed_etf(conn):
 
 def test_search_filters_by_etf(conn):
     assert {r["etf"] for r in rag.search(conn, "基金經理人", "00403A", 5, "hybrid")} == {"00403A"}
+
+
+def test_expand_query_adds_formal_terms():
+    # v1.4:使用者說「投信、保管銀行」,公開說明書寫「證券投資信託事業、基金保管機構」
+    assert rag.expand_query("00981A 的保管銀行是哪一家") == "00981A 的保管銀行是哪一家 基金保管機構"
+    assert "證券投資信託事業" in rag.expand_query("經理公司是誰")
+    assert rag.expand_query("經理費多少") == "經理費多少"  # 沒有口語說法就不動

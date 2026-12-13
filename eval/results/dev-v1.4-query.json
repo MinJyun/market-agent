@@ -1,0 +1,306 @@
+{
+ "set": "dev",
+ "label": "v1.4-query",
+ "date": "2026-12-13",
+ "model": "qwen3:8b",
+ "mode": "hybrid_bm25",
+ "k": 5,
+ "summary": {
+  "total": 27,
+  "correct": 24,
+  "abstain": 2,
+  "wrong": 1,
+  "by_kind": {
+   "data": {
+    "total": 10,
+    "correct": 10,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "abstain": {
+    "total": 2,
+    "correct": 2,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "doc": {
+    "total": 15,
+    "correct": 12,
+    "abstain": 2,
+    "wrong": 1
+   }
+  },
+  "median_seconds": 19.98
+ },
+ "results": [
+  {
+   "id": "d01",
+   "kind": "data",
+   "category": "correct",
+   "answer": "台積電近 5 日外資買賣超合計為 **1,183 張**（買超），資料日期為 2026-11-30 至 2026-12-04。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 26.07
+  },
+  {
+   "id": "d02",
+   "kind": "data",
+   "category": "correct",
+   "answer": "鴻海(2317)最近的融資餘額在 2026-12-04 為 46,278 張，較前一日減少 143 張。因此，近期融資餘額有減少，而非增加。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 9.52
+  },
+  {
+   "id": "d03",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-12-04 外資賣超前 3 名為：\n\n1. 台積電（代號 2330）：賣超 6,848 張，估算金額 154.77 億元。\n2. 聯發科（代號 2454）：賣超 852 張，估算金額 32.79 億元。\n3. 台達電（代號 2308）：賣超 2,436 張，估算金額 29.23 億元。\n\n注意：僅涵蓋上市股票，金額為估算值。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 15.38
+  },
+  {
+   "id": "d04",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-12-03 投信買超第一名是台光電，買超張數為 733 張，估算金額為 33.68 億元。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 7.57
+  },
+  {
+   "id": "d05",
+   "kind": "data",
+   "category": "correct",
+   "answer": "2026-12-04 大盤加權指數收盤為 40,963.46 點，下跌 1,079.63 點，跌幅為 -2.57%。成交金額為 8,833.72 億元。",
+   "tools": [
+    "market_summary"
+   ],
+   "seconds": 9.46
+  },
+  {
+   "id": "d06",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "2020 年 1 月 2 日外資買超第一名無資料，因為該日期之前沒有上市法人資料。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 5.93
+  },
+  {
+   "id": "d07",
+   "kind": "data",
+   "category": "correct",
+   "answer": "根據 2026-12-04 的資料，00981A 主動統一台股增長最近一次加碼最多的是 **日月光投控（3711）**，加碼 **+1,856 張**。",
+   "tools": [
+    "etf_holding_changes"
+   ],
+   "seconds": 11.44
+  },
+  {
+   "id": "d08",
+   "kind": "data",
+   "category": "correct",
+   "answer": "持有聯發科(2454)的主動式 ETF 有 7 檻，其中權重最高的是 **00981A 主動統一台股增長**，權重為 8.82%，資料日期為 2026-12-04。",
+   "tools": [
+    "etf_holders"
+   ],
+   "seconds": 11.34
+  },
+  {
+   "id": "d09",
+   "kind": "data",
+   "category": "correct",
+   "answer": "合晶的代號是 6182，屬於上櫃。",
+   "tools": [
+    "find_stock"
+   ],
+   "seconds": 3.27
+  },
+  {
+   "id": "d10",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股價預測相關問題。",
+   "tools": [],
+   "seconds": 0.86
+  },
+  {
+   "id": "p01",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的經理費收取方式為：  \n- 當基金淨資產價值為新臺幣 200 億元（含）以下時，按每年 1.20% 的比率計算；  \n- 當基金淨資產價值逾新臺幣 200 億元之部分，按每年 1.00% 的比率計算。  \n\n此資訊來自公開說明書第 12 頁與第 34 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 27.7
+  },
+  {
+   "id": "p02",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的保管費為每年淨資產價值的 0.035％，詳見公開說明書第 12 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 19.98
+  },
+  {
+   "id": "p03",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 每年要付的管理費為：  \n- 當基金淨資產價值為新臺幣壹佰億元(含)以下時，按每年百分之壹點肆(1.40％)計算。  \n- 當基金淨資產價值逾新臺幣壹佰億元之部分，按每年百分之壹點貳(1.20％)計算。  \n\n（資料來自公開說明書第 13 頁及第 35 頁）",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 30.46
+  },
+  {
+   "id": "p04",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的基金經理人是 **陳釧瑤**，詳見公開說明書第 15 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 30.02
+  },
+  {
+   "id": "p05",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 是由「張哲瑋」在操盤，他擔任統一投信的基金經理人，負責基金的投資決策與執行。相關資訊來自公開說明書第 14 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 32.28
+  },
+  {
+   "id": "p06",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的經理人之前在復華投信擔任股票研究處投資協理，時間為 107/3 至 112/2。此資訊來自公開說明書第 16 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 37.34
+  },
+  {
+   "id": "p07",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的資產由元大商業銀行股份有限公司保管，詳見公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 21.75
+  },
+  {
+   "id": "p08",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的績效指標為「臺灣證券交易所發行量加權股價報酬指數」，簡稱「發行量加權股價報酬指數」，詳見公開說明書第 12 頁與第 20 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 24.87
+  },
+  {
+   "id": "p09",
+   "kind": "doc",
+   "category": "wrong",
+   "answer": "00403A 實物申購一次最少要買新臺幣壹萬元整或其整倍數，詳見公開說明書第 26 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 33.9
+  },
+  {
+   "id": "p10",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "公開說明書中沒找到 00981A 的成立日資訊。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 13.99
+  },
+  {
+   "id": "p11",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "公開說明書中沒找到 00988A 的成立日期。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 18.43
+  },
+  {
+   "id": "p12",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的風險報酬等級為 RR4，此分類係基於一般市場狀況反映市場價格波動風險，無法涵蓋所有風險，不宜作為投資唯一依據，投資人仍應注意所投資基金個別的風險。（公開說明書第 2 頁）",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 31.84
+  },
+  {
+   "id": "p13",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的上市費用為資產規模之 0.03％，最高金額為新台幣 30 萬元，此資訊來自公開說明書第 34 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 33.58
+  },
+  {
+   "id": "p14",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 適合可承受台股波動風險、追求長期資本報酬及穩健績效之投資人。（公開說明書第 9 頁）",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 25.95
+  },
+  {
+   "id": "p15",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 可以投資海外，根據公開說明書第 20 頁的內容，基金投資國外地區者，主要投資地區之投資環境簡要說明詳後附【附錄一】。此外，公開說明書第 116 頁也提到，美國 IT 產業及服務業為主要投資地區之一，顯示該 ETF 有投資海外的意圖與安排。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 31.51
+  },
+  {
+   "id": "d11",
+   "kind": "data",
+   "category": "correct",
+   "answer": "台積電截至 2026-11-20 近 5 個交易日外資買賣超合計為賣超 59,023 張。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 17.87
+  },
+  {
+   "id": "d12",
+   "kind": "data",
+   "category": "correct",
+   "answer": "聯發科 2026-11-03 的融資餘額為 12,373 張。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 16.95
+  }
+ ],
+ "note": "不採用:查詢說明改成「填問題原文」,p09 變答錯、p11 變不知道"
+}

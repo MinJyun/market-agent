@@ -310,10 +310,27 @@ def _rrf(*rankings: list[int]) -> list[int]:
 MODES = ["keyword", "bm25", "vector", "hybrid", "hybrid_bm25"]
 
 
+# 使用者的說法 → 公開說明書的正式用語(v1.4,見 docs/spec-v2.md 第十一節)。
+# 依公開說明書封裏與基金簡介的固定用語整理,不是依個別題目補。
+SYNONYMS = {
+    "投信": "證券投資信託事業 經理公司", "經理公司": "證券投資信託事業", "基金公司": "證券投資信託事業 經理公司",
+    "保管銀行": "基金保管機構", "託管銀行": "基金保管機構", "託管": "保管機構",
+    "會計師": "簽證會計師", "比較基準": "績效指標", "基準指數": "績效指標", "benchmark": "績效指標",
+    "管理費": "經理費", "配息": "收益分配", "操盤": "基金經理人",
+}
+
+
+def expand_query(query: str) -> str:
+    """查詢裡有口語說法時,補上正式用語;關鍵字與向量搜尋都用擴充後的字串。"""
+    extra = [formal for word, formal in SYNONYMS.items() if word in query.lower()]
+    return " ".join([query, *extra])
+
+
 def search(conn, query: str, etf: str | None = None, k: int = 5, mode: str = "hybrid_bm25",
            client: ollama.Client | None = None) -> list[dict]:
     """回傳前 k 段,含 etf、page、section、content、rank。mode:
     keyword(Postgres ts_rank)/ bm25 / vector / hybrid(vector + ts_rank)/ hybrid_bm25(vector + BM25)"""
+    query = expand_query(query)
     if mode == "keyword":
         ids = _keyword_ids(conn, query, etf, k)
     elif mode == "bm25":
