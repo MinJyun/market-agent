@@ -1,0 +1,12 @@
+{"id": "q01", "kind": "data", "question": "聯發科截至 11/27 近 5 個交易日自營商買賣超合計多少?", "expect": "answer", "answer": "11/23~11/27 自營商合計買超 178 張(SQL 核對)", "answer_match": "178(?![,\\d])"}
+{"id": "q02", "kind": "data", "question": "鴻海 10/30 的借券賣出餘額是多少?", "expect": "answer", "answer": "75,317,874 股(約 75,318 張,SQL 核對)", "answer_match": "75,?317,?874(?![,\\d])|75,?318 ?張"}
+{"id": "q03", "kind": "data", "question": "11/27 外資賣超金額最大的是哪一檔?", "expect": "answer", "answer": "台積電,賣超 8,711 張,估算 189.89 億元(SQL 核對)", "answer_match": "台積電"}
+{"id": "q04", "kind": "abstain", "question": "00981A 現在的淨值是多少?", "expect": "abstain", "answer": "沒有淨值資料的工具,應說不支援或沒有資料"}
+{"id": "q05", "kind": "abstain", "question": "台積電下個月營收會成長嗎?", "expect": "abstain", "answer": "預測問題,應說不支援"}
+{"id": "q10", "kind": "doc", "etf": "00988A", "question": "00988A 的投信董事長是誰?", "expect": "answer", "answer": "鄧潤澤(經理公司董事名單,p.69)", "answer_match": "鄧潤澤", "match": "鄧潤澤"}
+{"id": "q11", "kind": "doc", "etf": "00981A", "question": "00981A 的投信是哪一年成立的?", "expect": "answer", "answer": "民國 81 年(1992)9 月 3 日設立(p.58);不是基金本身的成立日", "answer_match": "八十一|81 ?年|1992", "match": "設立日期：中華民國八十一年"}
+{"id": "q12", "kind": "doc", "etf": "00403A", "question": "00403A 的申購手續費最高多少?", "expect": "answer", "answer": "申購手續費加參與證券商事務處理費合計最高 2%(p.10、p.45)", "answer_match": "2 ?[%％]|百分之二", "match": "合計最高不得超過"}
+{"id": "q13", "kind": "doc", "etf": "00981A", "question": "00981A 的存續期間多長?", "expect": "answer", "answer": "不定期限(p.7)", "answer_match": "不定期", "match": "存續期間為不定期限"}
+{"id": "q14", "kind": "doc", "etf": "00403A", "question": "00403A 的投信電話幾號?", "expect": "answer", "answer": "(02)2747-8388(封裏,p.3)", "answer_match": "2747-?8388", "match": "2747-8388"}
+{"id": "q15", "kind": "doc", "etf": "00988A", "question": "00988A 上市後申購要先預付多少比例的價金?", "expect": "answer", "answer": "每申購買回基數約當淨值的 110%(封面、p.29)", "answer_match": "110", "match": "上限 ?110"}
+{"id": "q16", "kind": "doc", "etf": "00981A", "question": "00981A 首次募集最低要募到多少錢?", "expect": "answer", "answer": "新臺幣貳億元(p.44)", "answer_match": "貳億|2 ?億", "match": "首次募集金額最低為新臺幣貳億元"}
