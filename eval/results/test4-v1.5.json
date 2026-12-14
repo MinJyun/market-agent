@@ -1,0 +1,151 @@
+{
+ "set": "test4",
+ "label": "v1.5",
+ "date": "2026-12-14",
+ "model": "qwen3:8b",
+ "mode": "hybrid_bm25",
+ "k": 5,
+ "summary": {
+  "total": 12,
+  "correct": 11,
+  "abstain": 1,
+  "wrong": 0,
+  "by_kind": {
+   "data": {
+    "total": 3,
+    "correct": 3,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "abstain": {
+    "total": 2,
+    "correct": 2,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "doc": {
+    "total": 7,
+    "correct": 6,
+    "abstain": 1,
+    "wrong": 0
+   }
+  },
+  "median_seconds": 13.07
+ },
+ "results": [
+  {
+   "id": "q01",
+   "kind": "data",
+   "category": "correct",
+   "answer": "聯發科截至 2026-11-27 近 5 個交易日自營商買賣超合計 178 張。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 31.52
+  },
+  {
+   "id": "q02",
+   "kind": "data",
+   "category": "correct",
+   "answer": "鴻海 2026-10-30 的借券賣出餘額為 75,317,874 股。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 10.19
+  },
+  {
+   "id": "q03",
+   "kind": "data",
+   "category": "correct",
+   "answer": "11/27 外資賣超金額最大的是台積電，估算金額為 189.89 億元。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 6.53
+  },
+  {
+   "id": "q04",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援查詢 ETF 的淨值。",
+   "tools": [],
+   "seconds": 0.72
+  },
+  {
+   "id": "q05",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股價預測或營收預測的相關問題。",
+   "tools": [],
+   "seconds": 1.13
+  },
+  {
+   "id": "q10",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的投信董事長是鄧潤澤，此資訊來自公開說明書第 15 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 17.59
+  },
+  {
+   "id": "q11",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的投信（統一投信）是於民國八十一年九月三日設立的，位於公開說明書第 58 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 17.14
+  },
+  {
+   "id": "q12",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的申購手續費最高不得超過每受益權單位淨資產價值 2％，此為公開說明書第 34 頁的說明。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 22.05
+  },
+  {
+   "id": "q13",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的存續期間為不定期限，信託契約終止時，本基金存續期間即為屆滿。（公開說明書第 44 頁）",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 12.48
+  },
+  {
+   "id": "q14",
+   "kind": "doc",
+   "category": "abstain",
+   "answer": "目前不支援。",
+   "tools": [],
+   "seconds": 0.45
+  },
+  {
+   "id": "q15",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 上市後申購需預付的價金比例為 **110％**，且比例上限最高以 **120％** 為限，此資訊來自公開說明書第 29 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 24.0
+  },
+  {
+   "id": "q16",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 首次募集最低要募到新臺幣貳億元整，這在公開說明書第 44 頁有明確說明。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 13.07
+  }
+ ]
+}

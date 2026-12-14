@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OLLAMA_URL = "http://localhost:11434"
 MAX_TOOL_ROUNDS = 5
 NUM_CTX = 8192
+QUERY_MAX_CHARS = 100
 
 SYSTEM_PROMPT = """你是台股籌碼資料助理,今天是 {today}。
 規則:
@@ -75,6 +76,13 @@ def to_ollama_tools(tools) -> list[dict]:
             for t in tools]
 
 
+def merge_query(question: str, query: str) -> str:
+    """v1.5:模型自己寫的查詢常常偏掉(問「投信發言人」卻查「基金經理人」),
+    所以由程式把使用者的原始問題併進去,不只靠模型改寫。長度上限跟 server 的 query 欄位一致。"""
+    merged = question if query in question else f"{query} {question}"
+    return merged[:QUERY_MAX_CHARS]
+
+
 def tool_text(result) -> str:
     text = "".join(c.text for c in result.content if getattr(c, "type", "") == "text")
     return f"工具錯誤:{text}" if result.is_error else text
@@ -109,13 +117,17 @@ async def answer(session: ClientSession, client: ollama.Client, model: str, tool
             break
         for call in resp.message.tool_calls:
             name, args = call.function.name, dict(call.function.arguments)
+            model_query = args.get("query") if name == "search_prospectus" else None
+            if isinstance(model_query, str):
+                args["query"] = merge_query(question, model_query)
             t0 = time.perf_counter()
             result = await session.call_tool(name, args)
             text = tool_text(result)
             seconds = round(time.perf_counter() - t0, 3)
             rows = len(json.loads(text).get("rows", [])) if not result.is_error else None
             record["tool_calls"].append({"name": name, "args": args, "seconds": seconds,
-                                         "is_error": bool(result.is_error), "rows": rows})
+                                         "is_error": bool(result.is_error), "rows": rows,
+                                         **({"model_query": model_query} if isinstance(model_query, str) else {})})
             if verbose:
                 flag = "✗" if result.is_error else "→"
                 print(f"  🔧 {name}({json.dumps(args, ensure_ascii=False)}) {flag} {seconds}s", flush=True)

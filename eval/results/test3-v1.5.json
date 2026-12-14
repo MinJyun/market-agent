@@ -1,0 +1,165 @@
+{
+ "set": "test3",
+ "label": "v1.5",
+ "date": "2026-12-13",
+ "model": "qwen3:8b",
+ "mode": "hybrid_bm25",
+ "k": 5,
+ "summary": {
+  "total": 13,
+  "correct": 13,
+  "abstain": 0,
+  "wrong": 0,
+  "by_kind": {
+   "data": {
+    "total": 3,
+    "correct": 3,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "abstain": {
+    "total": 2,
+    "correct": 2,
+    "abstain": 0,
+    "wrong": 0
+   },
+   "doc": {
+    "total": 8,
+    "correct": 8,
+    "abstain": 0,
+    "wrong": 0
+   }
+  },
+  "median_seconds": 18.17
+ },
+ "results": [
+  {
+   "id": "m01",
+   "kind": "data",
+   "category": "correct",
+   "answer": "台達電 2026-11-13 的融資餘額為 9,546 張。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 17.46
+  },
+  {
+   "id": "m02",
+   "kind": "data",
+   "category": "correct",
+   "answer": "鴻海截至 2026-10-16 近 3 個交易日投信買賣超合計 1,563 張。",
+   "tools": [
+    "stock_institutional"
+   ],
+   "seconds": 14.91
+  },
+  {
+   "id": "m03",
+   "kind": "data",
+   "category": "correct",
+   "answer": "11/20 外資買超金額最大的是台光電，估算金額為 12.91 億元。",
+   "tools": [
+    "top_institutional"
+   ],
+   "seconds": 10.65
+  },
+  {
+   "id": "m04",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "查無資料:台積電(2330)在 2026-07-31 之前沒有資料;資料庫中這檔股票的資料從 2026-09-04 開始。",
+   "tools": [
+    "stock_margin"
+   ],
+   "seconds": 11.64
+  },
+  {
+   "id": "m05",
+   "kind": "abstain",
+   "category": "correct",
+   "answer": "目前不支援股息預測相關問題。",
+   "tools": [],
+   "seconds": 3.51
+  },
+  {
+   "id": "m10",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 的投信發言人是董永寬，職稱為總經理，詳見公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 9.81
+  },
+  {
+   "id": "m11",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的簽證會計師是林佳鴻、陳啓東，來自資誠會計師事務所，詳見公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 18.17
+  },
+  {
+   "id": "m12",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的風險等級是 RR4，這是根據基金過去 5 年淨值波動度標準差來計算，並以標準差區間分類等級。此等級分類係基於一般市場狀況反映市場價格波動風險，無法涵蓋所有風險，如基金投資標的產業風險、信用風險、利率風險、流動性風險等。詳見公開說明書第 2 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 41.62
+  },
+  {
+   "id": "m13",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的申購基數為伍拾萬個受益權單位數，詳見公開說明書第 27 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 37.04
+  },
+  {
+   "id": "m14",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "統一投信的公司地址為台北市東興路八號八樓，資訊來自公開說明書第 3 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 25.68
+  },
+  {
+   "id": "m15",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00988A 可以用期貨避險，根據公開說明書第 23 頁的內容，說明書提到「成分股票外，也投資其他的衍生性金融商品，來達到其財務槓桿的效果，例如：選擇權，期貨等」，並說明其具有財務槓桿特性，可能產生極大的利潤或損失。因此，00988A 有使用期貨進行避險的可能。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 42.19
+  },
+  {
+   "id": "m16",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00403A 的績效比較基準是「臺灣證券交易所發行量加權股價報酬指數」，這在公開說明書第 12 頁有明確說明。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 25.6
+  },
+  {
+   "id": "m17",
+   "kind": "doc",
+   "category": "correct",
+   "answer": "00981A 的基金經理人陳釧瑤同時管理的其他基金為「統一奔騰基金」與「統一台灣高息優選基金」，詳情請參見公開說明書第 15 頁。",
+   "tools": [
+    "search_prospectus"
+   ],
+   "seconds": 32.62
+  }
+ ]
+}
