@@ -137,6 +137,65 @@ def test_top_institutional_before_data_range(conn):
     assert r["rows"] == [] and r["note"].startswith("查無資料")
 
 
+def test_top_institutional_latest_full_result(conn):
+    assert q.top_institutional(conn, "外資", "賣", 1) == {
+        "investor": "外資", "side": "賣超", "rows": [{"code": "2330", "name": "台積電", "張數": -6848, "收盤價": 2260.0, "估算金額_億元": -154.77}],
+        "data_dates": ["2026-12-04"], "source": "inst_stock JOIN stock_close",
+        "note": "只涵蓋上市;金額為估算值"}
+
+
+@pytest.fixture
+def no_price_conn(conn):
+    """法人資料已到、收盤價還沒到:2026-12-07 只有 inst_stock 有列(假資料,股數與 12-04 正負相反)。"""
+    c = sqlite3.connect(":memory:")
+    conn.backup(c)
+    c.row_factory = sqlite3.Row
+    c.execute("INSERT INTO inst_stock (data_date, code, name, foreign_net, trust_net, dealer_net, total_net)"
+              " SELECT '2026-12-07', code, name, -foreign_net, -trust_net, -dealer_net, -total_net"
+              " FROM inst_stock WHERE data_date = '2026-12-04'")
+    yield c
+    c.close()
+
+
+NO_PRICE_NOTE = "2026-12-07 的收盤價尚未公布,以下是最近有收盤價的交易日 2026-12-04 的資料"
+
+
+@pytest.mark.parametrize("date", [None, "2026-12-07", "2026-12-08"])
+@pytest.mark.parametrize("side", ["買", "賣"])
+@pytest.mark.parametrize("investor", ["外資", "投信", "自營", "合計"])
+def test_top_institutional_price_pending_uses_last_priced_day(conn, no_price_conn, investor, side, date):
+    r = q.top_institutional(no_price_conn, investor, side, 5, date)
+    assert r.pop("日期說明") == NO_PRICE_NOTE
+    assert r["rows"] and r == q.top_institutional(conn, investor, side, 5, "2026-12-04")
+
+
+def test_top_institutional_no_buyers_is_not_reported_as_pending(no_price_conn):
+    # 收盤價齊全、但當天真的沒有買超
+    no_price_conn.execute("UPDATE inst_stock SET foreign_net = -1 WHERE data_date = '2026-12-04'")
+    assert q.top_institutional(no_price_conn, date="2026-12-04") == {
+        "rows": [], "note": "查無資料:2026-12-04 沒有外資買超的上市股票", "data_dates": ["2026-12-04"]}
+    # 退回到沒有買超的那天時,兩件事都要說
+    assert q.top_institutional(no_price_conn) == {
+        "rows": [], "note": "查無資料:2026-12-04 沒有外資買超的上市股票", "data_dates": ["2026-12-04"],
+        "日期說明": NO_PRICE_NOTE}
+
+
+def test_top_institutional_no_price_at_all(no_price_conn):
+    no_price_conn.execute("DELETE FROM stock_close")
+    assert q.top_institutional(no_price_conn) == {
+        "rows": [], "note": "查無資料:2026-12-07 的收盤價尚未公布,更早的日期也沒有收盤價資料"}
+
+
+def test_top_institutional_null_price(conn, no_price_conn):
+    # 整天都是 NULL 視同尚未公布;只有個別股票是 NULL 時,略過那檔
+    no_price_conn.execute("INSERT INTO stock_close (data_date, code) SELECT '2026-12-07', code FROM stock_close"
+                          " WHERE data_date = '2026-12-04'")
+    assert q.top_institutional(no_price_conn)["日期說明"] == NO_PRICE_NOTE
+    no_price_conn.execute("UPDATE stock_close SET close = NULL WHERE data_date = '2026-12-04' AND code = '2330'")
+    expected = [x for x in q.top_institutional(conn, "外資", "賣", 30)["rows"] if x["code"] != "2330"]
+    assert q.top_institutional(no_price_conn, "外資", "賣", 30, "2026-12-04")["rows"] == expected
+
+
 # --- market_summary ---
 
 def test_market_summary(conn):
@@ -150,6 +209,43 @@ def test_market_summary(conn):
 def test_no_date_note_when_dates_match(conn):
     assert "日期說明" not in q.market_summary(conn, "2026-12-04")
     assert "日期說明" not in q.market_summary(conn)
+
+
+def test_market_summary_latest_full_result(conn):
+    assert q.market_summary(conn) == {
+        "data_dates": ["2026-12-04"],
+        "加權指數": {"收盤": 40963.46, "漲跌點數": -1079.63, "漲跌幅%": -2.57, "成交金額_億元": 8833.72},
+        "source": "market_index, inst_spot, inst_otc, margin",
+        "上市法人_億元": {"外資": -412.18, "投信": 74.05, "自營": -49.21, "合計": -387.34},
+        "上櫃法人_億元": {"外資": -121.35, "投信": 22.24, "自營": -11.81, "合計": -110.91},
+        "融資融券": {"融資餘額_張": 8479722, "融資增減_張": -115374, "融資金額_億元": 4369.81,
+                 "融券餘額_張": 211508, "融券增減_張": 5062}}
+
+
+@pytest.fixture
+def pending_conn(conn):
+    """盤後空檔:最新一列(假資料)只有開高低,還沒有收盤、漲跌、成交金額。"""
+    c = sqlite3.connect(":memory:")
+    conn.backup(c)
+    c.row_factory = sqlite3.Row
+    c.execute("INSERT INTO market_index (data_date, open, high, low) VALUES ('2026-12-07', 100, 120, 90)")
+    yield c
+    c.close()
+
+
+@pytest.mark.parametrize("date", [None, "2026-12-07", "2026-12-08"])
+def test_market_summary_close_pending_uses_last_closed_day(conn, pending_conn, date):
+    r = q.market_summary(pending_conn, date)
+    assert r.pop("日期說明") == "2026-12-07 的收盤尚未公布,以下是最近有收盤的交易日 2026-12-04 的資料"
+    assert r == q.market_summary(conn, "2026-12-04")
+    # 問的是已有收盤的日子時,不受較新的空收盤影響
+    assert q.market_summary(pending_conn, "2026-12-04") == r
+
+
+def test_market_summary_no_close_at_all(pending_conn):
+    pending_conn.execute("UPDATE market_index SET close = NULL, change_pts = NULL, change_pct = NULL, amount = NULL")
+    r = q.market_summary(pending_conn)
+    assert r == {"rows": [], "note": "查無資料:2026-12-07 的收盤尚未公布,更早的日期也沒有收盤資料"}
 
 
 def test_market_summary_bad_date_format(conn):

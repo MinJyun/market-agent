@@ -179,9 +179,16 @@ def stock_margin(conn, stock: Stock, days: Days = 5, date: Date = None) -> dict:
 def top_institutional(conn, investor: Investor = "外資", side: Literal["買", "賣"] = "買",
                       n: Annotated[int, Field(ge=1, le=30)] = 10, date: Date = None) -> dict:
     """某交易日法人買超或賣超排行,依「股數 × 收盤價」估算金額排序。只涵蓋上市(上櫃沒有收盤價資料)。"""
-    day = _resolve_date(conn, "inst_stock", date)
-    if day is None:
+    latest = _resolve_date(conn, "inst_stock", date)
+    if latest is None:
         return _empty(f"{date} 之前沒有上市法人資料")
+    # 收盤價比法人資料晚入庫,空檔內最新一天算不出金額,改用最近兩邊都有資料的那天
+    day = _resolve_date(conn, "inst_stock", date, "EXISTS (SELECT 1 FROM stock_close c"
+                        " WHERE c.data_date = inst_stock.data_date AND c.close IS NOT NULL)")
+    if day is None:
+        return _empty(f"{latest} 的收盤價尚未公布,更早的日期也沒有收盤價資料")
+    pending = {} if day == latest else {
+        "日期說明": f"{latest} 的收盤價尚未公布,以下是最近有收盤價的交易日 {day} 的資料"}
     col = INVESTOR_COL[investor]
     sign, order = (">", "DESC") if side == "買" else ("<", "ASC")
     rows = [{"code": r["code"], "name": r["name"], "張數": _lots(r["net"]), "收盤價": r["close"],
@@ -189,22 +196,30 @@ def top_institutional(conn, investor: Investor = "外資", side: Literal["買", 
             for r in conn.execute(
                 f"SELECT i.code, i.name, i.{col} AS net, c.close FROM inst_stock i"
                 " JOIN stock_close c USING (data_date, code)"
-                f" WHERE i.data_date = ? AND i.{col} {sign} 0 ORDER BY i.{col} * c.close {order} LIMIT ?",
+                f" WHERE i.data_date = ? AND i.{col} {sign} 0 AND c.close IS NOT NULL"
+                f" ORDER BY i.{col} * c.close {order} LIMIT ?",
                 (day, n))]
     if not rows:
-        return _empty(f"{day} 沒有{investor}{side}超的上市股票", data_dates=[day])
+        return _empty(f"{day} 沒有{investor}{side}超的上市股票", data_dates=[day], **pending)
     return {"investor": investor, "side": f"{side}超", "rows": rows, "data_dates": [day],
-            **_date_note(date, day), "source": "inst_stock JOIN stock_close", "note": "只涵蓋上市;金額為估算值"}
+            **(pending or _date_note(date, day)), "source": "inst_stock JOIN stock_close",
+            "note": "只涵蓋上市;金額為估算值"}
 
 
 @validate_call
 def market_summary(conn, date: Date = None) -> dict:
     """某交易日大盤摘要:加權指數、成交金額、上市與上櫃三大法人買賣超(億元)、全市場融資融券。"""
-    day = _resolve_date(conn, "market_index", date)
-    if day is None:
+    latest = _resolve_date(conn, "market_index", date)
+    if latest is None:
         return _empty(f"{date} 之前沒有大盤資料")
+    # 證交所盤後先給開高低、稍後才給收盤,空檔內最新一列的 close 是 NULL,改用最近有收盤的那天
+    day = _resolve_date(conn, "market_index", date, "close IS NOT NULL")
+    if day is None:
+        return _empty(f"{latest} 的收盤尚未公布,更早的日期也沒有收盤資料")
+    date_note = _date_note(date, day) if day == latest else {
+        "日期說明": f"{latest} 的收盤尚未公布,以下是最近有收盤的交易日 {day} 的資料"}
     idx = conn.execute("SELECT * FROM market_index WHERE data_date = ?", (day,)).fetchone()
-    result = {"data_dates": [day], **_date_note(date, day),
+    result = {"data_dates": [day], **date_note,
               "加權指數": {"收盤": idx["close"], "漲跌點數": idx["change_pts"], "漲跌幅%": idx["change_pct"],
                        "成交金額_億元": _yi(idx["amount"])},
               "source": "market_index, inst_spot, inst_otc, margin"}

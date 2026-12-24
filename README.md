@@ -127,7 +127,7 @@ ollama pull qwen3:8b
 
 uv run market-agent "台積電近 5 日外資買賣超?"   # 問一題
 uv run market-agent                              # 對話模式,空行離開
-uv run pytest                                    # 66 個測試(需要資料庫的 3 個會在沒啟動時略過)
+uv run pytest                                    # 99 個測試(需要資料庫的 3 個會在沒啟動時略過)
 ```
 
 文件搜尋(v1):
